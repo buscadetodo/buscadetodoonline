@@ -119,7 +119,7 @@ function SolicitudDetalle() {
 
   const asignado = fletero && s.transportista_id != null && String(s.transportista_id) === String(fletero.id);
   const esSolicitante =
-    [s.id_usuario, s.solicitante_id, s.usuario_id].some((v) => v != null && String(v) === String(user?.id)) ||
+    [s.solicitante_user_id, s.id_usuario, s.solicitante_id, s.usuario_id].some((v) => v != null && String(v) === String(user?.id)) ||
     (!asignado && !fletero);
   const elegible = fletero && !s.transportista_id && !esSolicitante;
   const rol = asignado ? 'fletero' : elegible ? 'elegible' : 'solicitante';

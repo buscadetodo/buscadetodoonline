@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import pedidosService, { ESTADOS_PEDIDO, textoEntrega, textoFormaPago } from '../../services/pedidosService';
 import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
-import { useMisComercios } from '../../hooks';
+import { useAuth, useMisComercios } from '../../hooks';
 import Icon from '../../components/Icon/Icon';
 import HiloMensajes from '../../components/Mensajes/HiloMensajes';
 import ModalResena from '../../components/Resenas/ModalResena';
@@ -61,6 +61,7 @@ function PedidoDetalle() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const { opciones, isAdmin } = useMisComercios();
+  const { user } = useAuth();
   const toast = useToast();
 
   const [pedido, setPedido] = useState(null);
@@ -125,10 +126,14 @@ function PedidoDetalle() {
   }
 
   const c = comercioDelPedido(pedido);
-  const esComercio = opciones.some((o) => `${o.tipo}:${o.id}` === c.clave) || (isAdmin && params.get('como') === 'comercio');
+  // La API manda comercio_user_id (confirmado 02/12); si no, se compara con mis comercios
+  const esComercio =
+    (pedido.comercio_user_id != null && user?.id != null && String(pedido.comercio_user_id) === String(user.id)) ||
+    opciones.some((o) => `${o.tipo}:${o.id}` === c.clave) ||
+    (isAdmin && params.get('como') === 'comercio');
   const rol = esComercio ? 'comercio' : 'comprador';
   const acciones = ACCIONES[rol][pedido.estado] || [];
-  const nombreComercio = pedido.comercio_nombre || pedido.razon_social || comercio?.razon_social || 'el comercio';
+  const nombreComercio = pedido.comercio_razon_social || pedido.comercio_nombre || pedido.razon_social || comercio?.razon_social || 'el comercio';
   const items = Array.isArray(pedido.items) ? pedido.items : [];
   const cerrado = ['entregado', 'rechazado', 'cancelado'].includes(pedido.estado);
   const whatsapp = !esComercio && linkWhatsapp(comercio?.whatsapp, `Hola ${nombreComercio}, te escribo por el pedido #${pedido.id} de Buscádetodo.`);

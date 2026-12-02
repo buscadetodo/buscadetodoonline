@@ -19,8 +19,12 @@ export const comercioDelPedido = (p = {}) => {
   return { tipo, id, clave: `${tipo}:${id}` };
 };
 
-export const nombreComprador = (p = {}) =>
-  p.comprador_nombre || p.comprador?.nombre || p.nombre_comprador || (p.id_usuario ? `Cliente #${p.id_usuario}` : 'Cliente');
+export const nombreComprador = (p = {}) => {
+  // Confirmado 02/12: comprador_nombre + comprador_apellido, comprador_user_id
+  const completo = [p.comprador_nombre, p.comprador_apellido].filter(Boolean).join(' ').trim();
+  const idUsuario = p.comprador_user_id ?? p.id_usuario;
+  return completo || p.comprador?.nombre || p.nombre_comprador || (idUsuario ? `Cliente #${idUsuario}` : 'Cliente');
+};
 
 /**
  * Mis pedidos (/pedidos): "Mis compras" para todos y "Pedidos recibidos" para
@@ -122,7 +126,7 @@ function PedidosList() {
           const titulo =
             como === 'comercio'
               ? nombreComprador(p)
-              : p.comercio_nombre || p.razon_social || nombreDe({ [`${c.tipo}_id`]: c.id }) || 'Comercio';
+              : p.comercio_razon_social || p.comercio_nombre || p.razon_social || nombreDe({ [`${c.tipo}_id`]: c.id }) || 'Comercio';
           const cantidad = Array.isArray(p.items) ? p.items.length : p.cantidad_items;
           return (
             <li key={p.id}>

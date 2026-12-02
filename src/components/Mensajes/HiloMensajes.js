@@ -9,7 +9,7 @@ const MAX = 1000;
 
 /** ¿Lo escribió quien está mirando? La API puede nombrar al autor de varias formas. */
 const esMio = (m, usuarioId) =>
-  [m.id_usuario, m.autor_id, m.usuario_id, m.remitente_id].some((v) => v != null && String(v) === String(usuarioId));
+  [m.autor_user_id, m.id_usuario, m.autor_id, m.usuario_id, m.remitente_id].some((v) => v != null && String(v) === String(usuarioId));
 
 /**
  * Mensajes de un pedido o de una solicitud de flete (R-005). No son en tiempo
