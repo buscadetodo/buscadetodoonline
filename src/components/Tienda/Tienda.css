@@ -740,3 +740,61 @@
 .mini-carrito-ver {
   width: 100%;
 }
+
+/* Zona del visitante con el catálogo de provincias y partidos (R-005) */
+.zona-form-catalogo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.zona-form-catalogo .form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.zona-select {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.zona-select:focus {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -1px;
+}
+
+.zona-select:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.zona-form-catalogo > .tienda-btn {
+  align-self: flex-start;
+}
+
+/* Aviso de zona en la búsqueda */
+.buscar-zona {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  background: var(--color-primario-suave, #e8f1ff);
+  color: var(--color-texto);
+  font-size: 0.92rem;
+}
+
+.buscar-zona button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-acento);
+  font-weight: 600;
+  cursor: pointer;
+}

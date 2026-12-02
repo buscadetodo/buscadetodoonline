@@ -10,6 +10,9 @@ const minoristasService = {
     const params = {};
     if (filters.id_usuario) params.id_usuario = filters.id_usuario;
     if (filters.rubro_id) params.rubro_id = filters.rubro_id;
+    // R-005: comercios que llegan a esa zona (reparten o tienen retiro ahí)
+    if (filters.provincia_id) params.provincia_id = filters.provincia_id;
+    if (filters.partido_id) params.partido_id = filters.partido_id;
     if (filters.limit) params.limit = filters.limit;
     if (filters.offset) params.offset = filters.offset;
     
@@ -45,6 +48,21 @@ const minoristasService = {
    */
   update: async (id, data) => {
     const response = await httpClient.put(`/minorista/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * Zonas de reparto (R-005): partidos adonde el comercio lleva pedidos.
+   * @returns {Promise} { success, data: [{ id, partido_id, provincia_id, partido }] }
+   */
+  getZonas: async (id) => {
+    const response = await httpClient.get(`/minorista/${id}/zonas`);
+    return response.data;
+  },
+
+  /** Reemplaza todas las zonas de reparto del comercio. */
+  setZonas: async (id, partidosIds) => {
+    const response = await httpClient.put(`/minorista/${id}/zonas`, { partidos_ids: partidosIds });
     return response.data;
   },
 

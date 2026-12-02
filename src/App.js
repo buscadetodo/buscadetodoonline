@@ -10,7 +10,11 @@ import { AuthProvider } from './context/AuthContext';
 import { PerfilProvider } from './context/PerfilContext';
 
 // Config
-import { FEATURE_CUENTA_EMAIL, FEATURE_PRODUCTOS } from './config/features';
+import {
+  FEATURE_CONTACTO_UBICACION,
+  FEATURE_CUENTA_EMAIL,
+  FEATURE_PRODUCTOS,
+} from './config/features';
 
 // Layout
 import Layout from './components/Layout/Layout';
@@ -80,6 +84,9 @@ import TiendaComercio from './pages/Tienda/TiendaComercio';
 import Carrito from './pages/Carrito/Carrito';
 import { RedirigirATienda } from './pages/Tienda/RedirigirATienda';
 
+// Fletes (R-005)
+import FletesDirectorio from './pages/Fletes/FletesDirectorio';
+
 // 404
 import NotFound from './pages/NotFound/NotFound';
 
@@ -98,6 +105,7 @@ function App() {
           <Route path="/buscar" element={<TiendaLayout><Buscar /></TiendaLayout>} />
           <Route path="/tienda/:tipo/:id" element={<TiendaComercio />} />
           <Route path="/carrito" element={<Carrito />} />
+          {FEATURE_CONTACTO_UBICACION && <Route path="/fletes" element={<FletesDirectorio />} />}
           
           {/* Auth - Sistema nuevo (Universal) */}
           <Route path="/login" element={<Login />} />
@@ -203,6 +211,29 @@ function App() {
                   <Route path="/nuevo" element={<MinoristaForm />} />
                   <Route path="/:id/editar" element={<MinoristaForm />} />
                 </Routes>
+              </Layout>
+            </PrivateRoute>
+          }
+        />
+
+        {/* Cada dueño edita su propio minorista o fletero (la API valida que
+            sea suyo); el resto de /minoristas y /transportistas es del admin. */}
+        <Route
+          path="/minoristas/:id/editar"
+          element={
+            <PrivateRoute>
+              <Layout>
+                <MinoristaForm />
+              </Layout>
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/transportistas/:id/editar"
+          element={
+            <PrivateRoute>
+              <Layout>
+                <TransportistaForm />
               </Layout>
             </PrivateRoute>
           }

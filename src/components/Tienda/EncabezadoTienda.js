@@ -10,6 +10,7 @@ import PerfilSelector from '../PerfilSelector/PerfilSelector';
 import { EVENTO_UBICACION, leerUbicacion } from '../../utils/ubicacion';
 import BuscadorInteligente from './BuscadorInteligente';
 import MiniCarrito from './MiniCarrito';
+import { FEATURE_CONTACTO_UBICACION } from '../../config/features';
 import ModalZona from './ModalZona';
 import './Tienda.css';
 
@@ -68,6 +69,7 @@ function EncabezadoTienda() {
             <Link key={r.id} to={`/buscar?rubro=${r.id}`}>{r.nombre}</Link>
           ))}
           {isAuthenticated && <Link to="/mayoristas">Mayoristas</Link>}
+          {FEATURE_CONTACTO_UBICACION && <Link to="/fletes">Fletes</Link>}
         </nav>
 
         <div className="encabezado-cuenta">

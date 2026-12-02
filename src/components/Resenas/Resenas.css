@@ -1,0 +1,223 @@
+.estrellas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.estrellas-iconos {
+  display: inline-flex;
+}
+
+.estrella svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #cbd5e1;
+  fill: none;
+}
+
+.estrella.llena svg {
+  color: #d97706;
+  fill: #f59e0b;
+}
+
+.estrella.media svg {
+  color: #d97706;
+  fill: #fde68a;
+}
+
+.estrellas-chico .estrella svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.estrellas-texto {
+  font-weight: 700;
+  color: var(--color-texto, #1f2937);
+}
+
+.estrellas-cantidad {
+  font-weight: 400;
+  color: var(--color-texto-suave, #64748b);
+}
+
+.estrellas-sin {
+  font-size: 0.85rem;
+  color: var(--color-texto-suave, #64748b);
+}
+
+.sr-solo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Elegir puntaje */
+.elegir-estrellas {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.elegir-estrellas legend {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.elegir-estrellas-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.elegir-estrellas label {
+  cursor: pointer;
+  padding: 0.15rem;
+  border-radius: 6px;
+}
+
+.elegir-estrellas label:focus-within {
+  outline: 2px solid var(--color-primario, #147cff);
+}
+
+.elegir-estrellas input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.elegir-estrellas .estrella svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.elegir-estrellas-texto {
+  margin-left: 0.5rem;
+  color: var(--color-texto-suave, #64748b);
+  font-size: 0.92rem;
+}
+
+/* Lista de reseñas */
+.resenas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.resenas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.resenas-cabecera h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.resenas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.resena {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-borde, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.resena-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave, #64748b);
+}
+
+.resena-cabecera strong {
+  color: var(--color-texto, #1f2937);
+}
+
+.resena p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.resena-acciones {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.link-suave {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave, #64748b);
+  cursor: pointer;
+}
+
+.link-suave:hover {
+  color: var(--color-texto, #1f2937);
+  text-decoration: underline;
+}
+
+.resena-oculta {
+  opacity: 0.6;
+}
+
+/* Denunciar */
+.denuncia-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.denuncia-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.denuncia-form legend,
+.denuncia-form > label {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.denuncia-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.denuncia-form textarea {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}

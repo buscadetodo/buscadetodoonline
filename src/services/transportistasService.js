@@ -9,6 +9,10 @@ const transportistasService = {
   getAll: async (filters = {}) => {
     const params = {};
     if (filters.id_usuario) params.id_usuario = filters.id_usuario;
+    // R-005: fleteros que cubren esa zona; refrigerado 'y' | 'n'
+    if (filters.provincia_id) params.provincia_id = filters.provincia_id;
+    if (filters.partido_id) params.partido_id = filters.partido_id;
+    if (filters.refrigerado) params.refrigerado = filters.refrigerado;
     if (filters.limit) params.limit = filters.limit;
     if (filters.offset) params.offset = filters.offset;
     

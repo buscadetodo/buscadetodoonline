@@ -21,3 +21,29 @@ export const FEATURE_CUENTA_EMAIL = process.env.REACT_APP_FEATURE_CUENTA_EMAIL =
 // navegador). Se prende con REACT_APP_FEATURE_BANNERS_API=true cuando la API
 // tenga el recurso.
 export const FEATURE_BANNERS_API = process.env.REACT_APP_FEATURE_BANNERS_API === 'true';
+
+// R-005 del backend (pedido de lanzamiento). Cada bloque se prende por
+// ambiente, en .env.development y .env.production (el build de Render usa la
+// API de dev). Apagados, el front sigue como antes del R-005.
+//
+// FEATURE_CONTACTO_UBICACION: WhatsApp, email de contacto, provincia/partido
+// de comercios y fleteros, zonas de reparto, zona del visitante con filtro y
+// directorio público de fleteros (/fletes).
+export const FEATURE_CONTACTO_UBICACION = process.env.REACT_APP_FEATURE_CONTACTO_UBICACION === 'true';
+
+// FEATURE_PEDIDOS: carrito guardado en la API (/carrito/) y pedidos sin pago
+// (/pedidos/) con estados y mensajes. Apagado, el carrito queda en el
+// navegador y el pedido se manda por WhatsApp o copiando el texto.
+export const FEATURE_PEDIDOS = process.env.REACT_APP_FEATURE_PEDIDOS === 'true';
+
+// FEATURE_FLETES: solicitudes de flete (/solicitudes-flete) entre quien
+// necesita llevar algo y los fleteros.
+export const FEATURE_FLETES = process.env.REACT_APP_FEATURE_FLETES === 'true';
+
+// FEATURE_RESENAS: reseñas (solo después de un pedido entregado o un flete
+// realizado) y denuncias de contenido.
+export const FEATURE_RESENAS = process.env.REACT_APP_FEATURE_RESENAS === 'true';
+
+// FEATURE_IMAGENES: subir imágenes (logo del comercio, galería de producto,
+// imagen de banner) a /imagenes/ en vez de pegar una URL.
+export const FEATURE_IMAGENES = process.env.REACT_APP_FEATURE_IMAGENES === 'true';

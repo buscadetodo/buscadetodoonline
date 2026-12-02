@@ -1,3 +1,5 @@
+import { FEATURE_CONTACTO_UBICACION } from './features';
+
 // Tarjetas de accesos de la home, montadas sobre el borde del banner.
 //
 // PROVISORIO: fijas acá, como pasó con los banners. Si más adelante se
@@ -35,6 +37,16 @@ const ACCESOS = [
     boton: 'Elegir zona',
     accion: 'zona',
   },
+  // Solo con FEATURE_CONTACTO_UBICACION (se filtra abajo)
+  {
+    id: 'fletes',
+    titulo: 'Fletes en tu zona',
+    texto: 'Encontrá quién te lleve la mercadería.',
+    icono: 'transportista',
+    boton: 'Ver fleteros',
+    link: '/fletes',
+    flag: 'contacto_ubicacion',
+  },
   {
     id: 'rubros',
     titulo: 'Explorá por rubro',
@@ -61,4 +73,6 @@ const ACCESOS = [
   },
 ];
 
-export default ACCESOS;
+const FLAGS = { contacto_ubicacion: FEATURE_CONTACTO_UBICACION };
+
+export default ACCESOS.filter((a) => !a.flag || FLAGS[a.flag]);
