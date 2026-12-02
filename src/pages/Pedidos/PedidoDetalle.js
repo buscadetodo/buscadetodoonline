@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import pedidosService, { ESTADOS_PEDIDO, textoEntrega, textoFormaPago } from '../../services/pedidosService';
+import solicitudesFleteService, { ESTADOS_FLETE } from '../../services/solicitudesFleteService';
 import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
 import { useAuth, useMisComercios } from '../../hooks';
@@ -15,10 +16,17 @@ import { formatearFechaHora } from '../../utils/fechas';
 import { linkWhatsapp } from '../../utils/contacto';
 import { EstadoBadge, ModalCambioEstado } from './comunes';
 import { comercioDelPedido, nombreComprador } from './PedidosList';
+import { recorrido } from '../Fletes/SolicitudesList';
 import '../../components/Ubicacion/Ubicacion.css';
 import './Operaciones.css';
 
 const SERVICIOS = { mayorista: mayoristasService, minorista: minoristasService };
+
+// Mientras haya una solicitud en estos estados no se puede pedir otro flete para el pedido
+const FLETE_ACTIVO = ['pedida', 'aceptada'];
+
+const nombreDelFletero = (s = {}) =>
+  s.transportista_razon_social || s.transportista_nombre || s.fletero_nombre || (s.transportista_id ? `Fletero #${s.transportista_id}` : '');
 
 const MENSAJES_ESTADO = {
   stock_insuficiente: 'No tenés stock suficiente para confirmarlo. Actualizá el stock o avisale al cliente por mensaje.',
@@ -71,6 +79,7 @@ function PedidoDetalle() {
   const [accion, setAccion] = useState(null);
   const [resenar, setResenar] = useState(false);
   const [resenado, setResenado] = useState(false);
+  const [fletes, setFletes] = useState([]);
 
   const cargar = useCallback(async () => {
     try {
@@ -108,6 +117,23 @@ function PedidoDetalle() {
     };
   }, [cargar]);
 
+  // Fletes pedidos para este pedido. La API no filtra por pedido: se traen
+  // las solicitudes del comprador y se filtran acá.
+  const pedidoId = pedido?.id;
+  const compradorId = pedido?.comprador_user_id;
+  useEffect(() => {
+    if (!FEATURE_FLETES || !pedidoId) return undefined;
+    if (compradorId != null && user?.id != null && String(compradorId) !== String(user.id)) return undefined;
+    let vigente = true;
+    solicitudesFleteService
+      .listar({ como: 'solicitante', limit: 100 })
+      .then((lista) => vigente && setFletes(lista.filter((s) => String(s.pedido_id) === String(pedidoId))))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [pedidoId, compradorId, user?.id]);
+
   const cargarMensajes = useCallback(() => pedidosService.mensajes(id), [id]);
   const enviarMensaje = useCallback((texto) => pedidosService.enviarMensaje(id, texto), [id]);
 
@@ -137,6 +163,8 @@ function PedidoDetalle() {
   const items = Array.isArray(pedido.items) ? pedido.items : [];
   const cerrado = ['entregado', 'rechazado', 'cancelado'].includes(pedido.estado);
   const whatsapp = !esComercio && linkWhatsapp(comercio?.whatsapp, `Hola ${nombreComercio}, te escribo por el pedido #${pedido.id} de Buscádetodo.`);
+  const fleteActivo = fletes.find((f) => FLETE_ACTIVO.includes(f.estado));
+  const puedePedirFlete = FEATURE_FLETES && !esComercio && !cerrado && pedido.estado === 'confirmado' && !fleteActivo;
   const puedeResenar = FEATURE_RESENAS && !esComercio && pedido.estado === 'entregado' && !resenado && !pedido.resena_id && pedido.tiene_resena !== true;
 
   const cambiarEstado = async (a, motivo) => {
@@ -248,7 +276,37 @@ function PedidoDetalle() {
             <p className="op-ayuda">El pago se arregla entre comprador y comercio: Buscádetodo no cobra.</p>
           </section>
 
-          {(acciones.length > 0 || whatsapp || puedeResenar || (FEATURE_FLETES && !cerrado)) && (
+          {fletes.length > 0 && (
+            <section className="op-tarjeta" aria-labelledby="pedido-flete">
+              <h2 id="pedido-flete">Flete</h2>
+              <ul className="op-fletes">
+                {fletes.map((f) => {
+                  const fletero = nombreDelFletero(f);
+                  return (
+                    <li key={f.id}>
+                      <Link to={`/solicitudes-flete/${f.id}`}>Solicitud #{f.id}</Link>{' '}
+                      <EstadoBadge estado={f.estado} estados={ESTADOS_FLETE} />
+                      <p className="op-ayuda">
+                        {f.estado === 'aceptada'
+                          ? `${fletero || 'Un fletero'} aceptó el flete. Coordinen por mensaje en la solicitud.`
+                          : f.estado === 'pedida'
+                            ? fletero
+                              ? `Esperando que ${fletero} la acepte.`
+                              : 'Publicada: esperando que la acepte un fletero de la zona.'
+                            : ESTADOS_FLETE[f.estado]?.descripcion}
+                      </p>
+                      <p className="op-ayuda">{recorrido(f)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+              {fleteActivo && (
+                <p className="op-ayuda">Mientras este flete siga en curso no podés pedir otro. Si no te sirve, cancelalo desde la solicitud.</p>
+              )}
+            </section>
+          )}
+
+          {(acciones.length > 0 || whatsapp || puedeResenar || puedePedirFlete) && (
             <section className="op-tarjeta" aria-labelledby="pedido-acciones">
               <h2 id="pedido-acciones">Acciones</h2>
               <div className="op-acciones">
@@ -267,10 +325,10 @@ function PedidoDetalle() {
                     <Icon name="star" /> Dejar reseña
                   </button>
                 )}
-                {/* La API solo deja asociar el pedido al comprador (pedido_invalido si es el comercio, 02/12) */}
-                {FEATURE_FLETES && !esComercio && !cerrado && pedido.estado === 'confirmado' && (
+                {/* Solo el comprador (la API rechaza al comercio con pedido_invalido, 02/12) y si no hay otro flete en curso */}
+                {puedePedirFlete && (
                   <Link to={`/solicitudes-flete/nueva?pedido=${pedido.id}`} className="tienda-btn tienda-btn-secundario">
-                    <Icon name="flete" /> Pedir un flete
+                    <Icon name="flete" /> {fletes.length ? 'Pedir otro flete' : 'Pedir un flete'}
                   </Link>
                 )}
                 {whatsapp && (
