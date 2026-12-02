@@ -132,7 +132,8 @@ function SolicitudDetalle() {
   const whatsapp =
     esSolicitante && transportista && linkWhatsapp(transportista.whatsapp, `Hola, te escribo por el flete #${s.id} de Buscádetodo.`);
   const puedeResenar = FEATURE_RESENAS && esSolicitante && s.estado === 'realizada' && !resenado && !s.resena_id && s.tiene_resena !== true;
-  const textoPartido = (pid, texto) => [texto, partidos[Number(pid)]].filter(Boolean).join(' · ');
+  // La API ya manda partido_origen / partido_destino con el nombre (02/12); si no, se busca en el catálogo
+  const textoPartido = (pid, texto, nombre) => [texto, nombre || partidos[Number(pid)]].filter(Boolean).join(' · ');
 
   const cambiarEstado = async (a, motivo) => {
     try {
@@ -166,11 +167,11 @@ function SolicitudDetalle() {
             <dl className="op-datos">
               <div>
                 <dt>Origen</dt>
-                <dd>{textoPartido(s.partido_origen_id, s.origen)}</dd>
+                <dd>{textoPartido(s.partido_origen_id, s.origen, s.partido_origen)}</dd>
               </div>
               <div>
                 <dt>Destino</dt>
-                <dd>{textoPartido(s.partido_destino_id, s.destino)}</dd>
+                <dd>{textoPartido(s.partido_destino_id, s.destino, s.partido_destino)}</dd>
               </div>
               <div>
                 <dt>Carga</dt>
