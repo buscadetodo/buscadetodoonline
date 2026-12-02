@@ -17,6 +17,7 @@ import {
   FEATURE_FLETES,
   FEATURE_PEDIDOS,
   FEATURE_PRODUCTOS,
+  FEATURE_RESENAS,
 } from './config/features';
 
 // Layout
@@ -71,6 +72,7 @@ import ProductoForm from './pages/Productos/ProductoForm';
 import RubrosList from './pages/Admin/RubrosList';
 import BannersAdmin from './pages/Admin/BannersAdmin';
 import UsuariosList from './pages/Admin/UsuariosList';
+import DenunciasList from './pages/Admin/DenunciasList';
 
 // Perfil
 import Perfil from './pages/Perfil/Perfil';
@@ -322,6 +324,19 @@ function App() {
             </PrivateRoute>
           }
         />
+
+        {FEATURE_RESENAS && (
+          <Route
+            path="/denuncias"
+            element={
+              <PrivateRoute adminOnly>
+                <Layout>
+                  <DenunciasList />
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
 
         <Route
           path="/usuarios/*"
