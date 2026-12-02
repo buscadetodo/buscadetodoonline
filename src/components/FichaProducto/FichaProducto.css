@@ -391,3 +391,9 @@
 .ficha-denunciar {
   margin-top: 1rem;
 }
+
+.ficha-unidad {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--color-texto-suave);
+}

@@ -14,8 +14,12 @@ import httpClient from '../api/httpClient';
  * de carrito son 400 con `error` en texto y sin `codigo` (stock, variante,
  * cantidad mínima o múltiplo).
  *
- * La colección no muestra los campos de cada grupo ni de cada ítem: se leen
- * con varios nombres posibles en `normalizarCarrito`.
+ * Forma confirmada contra DEV (02/12):
+ *   grupo: { comercio: { tipo, id, razon_social, pedido_minimo }, items, subtotal,
+ *            alcanza_minimo, falta_para_minimo }
+ *   ítem:  { id, producto_id, variante_id, nombre, variante, unidad_venta, precio_unitario,
+ *            cantidad, subtotal, stock_disponible, imagen_url, disponible, cantidad_minima, multiplo }
+ * Se siguen aceptando otros nombres por si cambia.
  */
 const num = (v, def = 0) => {
   const n = Number(v);
@@ -35,7 +39,12 @@ export function normalizarItem(i = {}) {
     variante: primero(i.variante_nombre, i.variante?.nombre, typeof i.variante === 'string' ? i.variante : undefined) || '',
     nombre: primero(i.nombre, i.producto_nombre, p.nombre) || 'Producto',
     imagen_url: primero(i.imagen_url, p.imagen_url) || '',
-    stock: primero(i.stock, p.stock),
+    // Confirmado contra DEV (02/12): stock_disponible, disponible, cantidad_minima, multiplo, unidad_venta
+    stock: primero(i.stock_disponible, i.stock, p.stock),
+    disponible: i.disponible !== false && i.disponible !== 'n',
+    cantidad_minima: Math.max(1, num(i.cantidad_minima, 1)),
+    multiplo: Math.max(1, num(i.multiplo, 1)),
+    unidad_venta: i.unidad_venta || '',
     cantidad,
     precio,
     subtotal: num(primero(i.subtotal, i.total), precio * cantidad),

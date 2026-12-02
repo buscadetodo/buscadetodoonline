@@ -119,7 +119,7 @@ function SolicitudDetalle() {
 
   const asignado = fletero && s.transportista_id != null && String(s.transportista_id) === String(fletero.id);
   const esSolicitante =
-    [s.id_usuario, s.solicitante_id, s.usuario_id].some((v) => v != null && String(v) === String(user?.id)) ||
+    [s.solicitante_user_id, s.id_usuario, s.solicitante_id, s.usuario_id].some((v) => v != null && String(v) === String(user?.id)) ||
     (!asignado && !fletero);
   const elegible = fletero && !s.transportista_id && !esSolicitante;
   const rol = asignado ? 'fletero' : elegible ? 'elegible' : 'solicitante';
@@ -132,7 +132,8 @@ function SolicitudDetalle() {
   const whatsapp =
     esSolicitante && transportista && linkWhatsapp(transportista.whatsapp, `Hola, te escribo por el flete #${s.id} de Buscádetodo.`);
   const puedeResenar = FEATURE_RESENAS && esSolicitante && s.estado === 'realizada' && !resenado && !s.resena_id && s.tiene_resena !== true;
-  const textoPartido = (pid, texto) => [texto, partidos[Number(pid)]].filter(Boolean).join(' · ');
+  // La API ya manda partido_origen / partido_destino con el nombre (02/12); si no, se busca en el catálogo
+  const textoPartido = (pid, texto, nombre) => [texto, nombre || partidos[Number(pid)]].filter(Boolean).join(' · ');
 
   const cambiarEstado = async (a, motivo) => {
     try {
@@ -166,11 +167,11 @@ function SolicitudDetalle() {
             <dl className="op-datos">
               <div>
                 <dt>Origen</dt>
-                <dd>{textoPartido(s.partido_origen_id, s.origen)}</dd>
+                <dd>{textoPartido(s.partido_origen_id, s.origen, s.partido_origen)}</dd>
               </div>
               <div>
                 <dt>Destino</dt>
-                <dd>{textoPartido(s.partido_destino_id, s.destino)}</dd>
+                <dd>{textoPartido(s.partido_destino_id, s.destino, s.partido_destino)}</dd>
               </div>
               <div>
                 <dt>Carga</dt>
