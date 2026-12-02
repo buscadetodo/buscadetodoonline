@@ -14,6 +14,7 @@ import { CarritoProvider } from './context/CarritoContext';
 import {
   FEATURE_CONTACTO_UBICACION,
   FEATURE_CUENTA_EMAIL,
+  FEATURE_FLETES,
   FEATURE_PEDIDOS,
   FEATURE_PRODUCTOS,
 } from './config/features';
@@ -91,6 +92,9 @@ import { RedirigirATienda } from './pages/Tienda/RedirigirATienda';
 import FletesDirectorio from './pages/Fletes/FletesDirectorio';
 import PedidosList from './pages/Pedidos/PedidosList';
 import PedidoDetalle from './pages/Pedidos/PedidoDetalle';
+import SolicitudesList from './pages/Fletes/SolicitudesList';
+import SolicitudFleteForm from './pages/Fletes/SolicitudFleteForm';
+import SolicitudDetalle from './pages/Fletes/SolicitudDetalle';
 
 // 404
 import NotFound from './pages/NotFound/NotFound';
@@ -355,6 +359,24 @@ function App() {
                   <Routes>
                     <Route path="/" element={<PedidosList />} />
                     <Route path="/:id" element={<PedidoDetalle />} />
+                  </Routes>
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
+
+        {/* Solicitudes de flete (R-005). /solicitudes-flete/:id es el link de los mails */}
+        {FEATURE_FLETES && (
+          <Route
+            path="/solicitudes-flete/*"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<SolicitudesList />} />
+                    <Route path="/nueva" element={<SolicitudFleteForm />} />
+                    <Route path="/:id" element={<SolicitudDetalle />} />
                   </Routes>
                 </Layout>
               </PrivateRoute>
