@@ -6,12 +6,15 @@ import { tieneCaracteresHtml, TEXTO_SIN_HTML_AYUDA } from '../../utils/validacio
 import { useToast } from '../../components/Toast/Toast';
 import Icon from '../../components/Icon/Icon';
 import CarruselBanners from '../../components/CarruselBanners/CarruselBanners';
+import BotonSubirImagen from '../../components/SubirImagen/BotonSubirImagen';
+import { FEATURE_IMAGENES } from '../../config/features';
 import '../Mayoristas/Mayoristas.css';
 import '../Forms/Forms.css';
 import './Admin.css';
 import './BannersAdmin.css';
 
-const MAXIMOS = { titulo: 80, texto: 160, boton: 30, link: 300, imagen: 500, imagenMovil: 500 };
+// Límites de la API (R-005)
+const MAXIMOS = { titulo: 150, texto: 500, boton: 60, link: 300, imagen: 500, imagenMovil: 500 };
 
 const FONDOS = [
   { valor: 'marino', etiqueta: 'Marino' },
@@ -224,6 +227,20 @@ function FormularioBanner({ inicial, onGuardar, onCancelar, guardando }) {
               <input {...props('imagenMovil')} type="url" maxLength={MAXIMOS.imagenMovil} placeholder="https://..." />
             </Campo>
           </div>
+          {FEATURE_IMAGENES && !MODO_PRUEBA && (
+            <div className="banners-admin-subir">
+              <BotonSubirImagen
+                texto="Subir foto para compu"
+                onSubida={(url) => setForm((f) => ({ ...f, imagen: url }))}
+                onError={(m) => setErrores((er) => ({ ...er, imagen: m }))}
+              />
+              <BotonSubirImagen
+                texto="Subir foto para celular"
+                onSubida={(url) => setForm((f) => ({ ...f, imagenMovil: url }))}
+                onError={(m) => setErrores((er) => ({ ...er, imagenMovil: m }))}
+              />
+            </div>
+          )}
           {hayFoto ? (
             <label className="banners-admin-check">
               <input type="checkbox" name="conTexto" checked={form.conTexto} onChange={cambiar} />

@@ -6,6 +6,9 @@ import productosService, { buildProductoPayload } from '../../services/productos
 import mensajeDeError from '../../api/mensajeDeError';
 import { errorTextoConHtml } from '../../utils/validaciones';
 import Icon from '../../components/Icon/Icon';
+import SubirImagen from '../../components/SubirImagen/SubirImagen';
+import GaleriaProducto from '../../components/SubirImagen/GaleriaProducto';
+import { FEATURE_IMAGENES } from '../../config/features';
 import TarjetaProducto from '../../components/Tienda/TarjetaProducto';
 import '../../components/Tienda/Tienda.css';
 import '../Forms/Forms.css';
@@ -35,6 +38,7 @@ const mensajeDeErrorProducto = (err) => {
 function ProductoForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [subiendoFoto, setSubiendoFoto] = useState(false);
   const isEdit = Boolean(id);
   const toast = useToast();
 
@@ -379,21 +383,25 @@ function ProductoForm() {
           <div className="form-section">
             <h3>Imagen</h3>
 
-            <div className="form-group">
-              <label htmlFor="imagen_url">URL de la imagen</label>
-              <input
-                id="imagen_url"
-                name="imagen_url"
-                type="url"
-                value={formData.imagen_url}
-                onChange={handleChange}
-                className="form-input"
-                placeholder="https://..."
-              />
-              <small className="form-hint">
-                Opcional. El recurso acepta una sola imagen por producto.
-              </small>
-            </div>
+            <SubirImagen
+              id="imagen_url"
+              etiqueta="Foto principal"
+              value={formData.imagen_url}
+              onChange={(url) => setFormData((prev) => ({ ...prev, imagen_url: url }))}
+              onSubiendo={setSubiendoFoto}
+              ayuda="Opcional. JPG, PNG o WEBP de hasta 2 MB. Es la que se ve en el listado."
+            />
+
+            {FEATURE_IMAGENES && (
+              isEdit ? (
+                <div className="form-group">
+                  <span className="subir-imagen-etiqueta">Más fotos</span>
+                  <GaleriaProducto productoId={id} />
+                </div>
+              ) : (
+                <small className="form-hint">Después de publicarlo vas a poder sumar hasta 10 fotos más.</small>
+              )
+            )}
 
           </div>
 
@@ -407,7 +415,7 @@ function ProductoForm() {
             </button>
             <button
               type="submit"
-              disabled={loading || sinComercios}
+              disabled={loading || sinComercios || subiendoFoto}
               className="btn btn-primary"
             >
               {loading ? <><Icon name="loading" /> Guardando...</> : isEdit ? <><Icon name="save" /> Guardar cambios</> : <><Icon name="add" /> Publicar</>}

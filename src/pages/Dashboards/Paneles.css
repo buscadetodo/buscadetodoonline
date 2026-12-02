@@ -477,3 +477,15 @@ button.panel-producto {
     font-size: 1.15rem;
   }
 }
+
+/* Aviso de pedidos nuevos (R-005) */
+.panel-aviso-pedidos {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #78350f;
+  text-decoration: none;
+}
+
+.panel-aviso-pedidos:hover {
+  background: #fde68a;
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
@@ -14,6 +14,11 @@ import TiendaLayout from '../../components/Tienda/TiendaLayout';
 import RepetirPedido from '../../components/Tienda/RepetirPedido';
 import { ListadoProductos } from '../Buscar/Buscar';
 import mensajeDeError from '../../api/mensajeDeError';
+import ContactoComercio from '../../components/Tienda/ContactoComercio';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_RESENAS } from '../../config/features';
+import { Estrellas } from '../../components/Resenas/Estrellas';
+import ListaResenas from '../../components/Resenas/ListaResenas';
+import ModalDenuncia from '../../components/Resenas/ModalDenuncia';
 import './TiendaComercio.css';
 
 const TIPOS = {
@@ -49,7 +54,9 @@ function TiendaComercio() {
   const [error, setError] = useState('');
   const [catalogos, setCatalogos] = useState(null);
   const [linkManual, setLinkManual] = useState(''); // si el navegador no deja compartir ni copiar
+  const [denunciar, setDenunciar] = useState(false);
   const toast = useToast();
+  const cargarZonas = useCallback(() => config.servicio.getZonas(id), [config, id]);
 
   useEffect(() => {
     if (!config) return undefined;
@@ -141,13 +148,20 @@ function TiendaComercio() {
       <section className="tienda-cabecera" aria-labelledby="tienda-nombre">
         <div className="tienda-portada" aria-hidden="true" />
         <div className="tienda-cabecera-cuerpo">
-          <span className="tienda-avatar" aria-hidden="true">{iniciales(comercio.razon_social)}</span>
+          <span className="tienda-avatar" aria-hidden="true">
+            {comercio.logo_url ? <img src={comercio.logo_url} alt="" /> : iniciales(comercio.razon_social)}
+          </span>
           <div className="tienda-identidad">
             <h1 id="tienda-nombre">{comercio.razon_social}</h1>
             <p>
               <span className="tienda-tipo"><Icon name={config.icono} /> {config.etiqueta}</span>
               {rubro && <span className="tienda-rubro">{rubro}</span>}
             </p>
+            {FEATURE_RESENAS && (
+              <a href="#resenas" className="tienda-puntaje">
+                <Estrellas puntaje={comercio.puntaje_promedio} cantidad={comercio.cantidad_resenas ?? 0} chico />
+              </a>
+            )}
           </div>
           <div className="tienda-acciones">
             <button type="button" className="tienda-btn tienda-btn-secundario" onClick={compartir}>
@@ -175,6 +189,8 @@ function TiendaComercio() {
         </ul>
 
         {comercio.descripcion && <p className="tienda-descripcion">{comercio.descripcion}</p>}
+
+        {FEATURE_CONTACTO_UBICACION && <ContactoComercio comercio={comercio} cargarZonas={cargarZonas} />}
       </section>
 
       <RepetirPedido key={`${tipo}:${comercio.id}`} comercio={`${tipo}:${comercio.id}`} nombre={comercio.razon_social} />
@@ -182,6 +198,26 @@ function TiendaComercio() {
       <div className="tienda-productos">
         <ListadoProductos comercioFijo={`${tipo}:${comercio.id}`} titulo={`Productos de ${comercio.razon_social}`} />
       </div>
+
+      {FEATURE_RESENAS && (
+        <div className="tienda-resenas" id="resenas">
+          <ListaResenas
+            tipo={tipo}
+            id={comercio.id}
+            titulo="Lo que dicen sus clientes"
+            tituloId="tienda-resenas-titulo"
+            promedio={comercio.puntaje_promedio}
+            cantidad={comercio.cantidad_resenas ?? 0}
+          />
+          {!puedeEditar && (
+            <button type="button" className="link-suave tienda-denunciar" onClick={() => setDenunciar(true)}>
+              <Icon name="denunciar" /> Denunciar este comercio
+            </button>
+          )}
+        </div>
+      )}
+
+      {denunciar && <ModalDenuncia tipo={tipo} id={comercio.id} onClose={() => setDenunciar(false)} />}
 
       {linkManual && (
         <Modal

@@ -1,10 +1,9 @@
 // Zona del visitante, guardada en el navegador.
 //
 // Se pide sin registrarse (código postal, ciudad o "Detectar ubicación") y
-// queda guardada para la próxima visita. Todavía no filtra nada: los
-// comercios no tienen ubicación ni zona de reparto en la API (pedido al
-// backend, punto 8). Cuando la tengan, `partido` y `provincia` son los datos
-// que se van a usar para mostrar "vendedores que llegan a tu zona".
+// queda guardada para la próxima visita. Con el catálogo de la API (R-005)
+// también se guardan `provincia_id` y `partido_id`: con esos IDs la búsqueda
+// muestra los productos de comercios que llegan a esa zona.
 //
 // Se usa localStorage y no una cookie: el servidor no necesita leerla, y así
 // no viaja en cada pedido a la API.
@@ -23,6 +22,8 @@ const MAX_TEXTO = 120;
  *   ciudad?: string,
  *   partido?: string,
  *   provincia?: string,
+ *   provincia_id?: number,    catálogo de la API (Georef)
+ *   partido_id?: number,
  *   origen: 'manual' | 'detectada',
  *   guardado: number
  * }}
@@ -78,6 +79,40 @@ export function zonaDesdeNominatim(address = {}) {
     partido: address.state_district || address.county || undefined,
     provincia: address.state || undefined,
   };
+}
+
+/** Texto sin tildes y en minúsculas, para comparar nombres. */
+const normalizar = (t) =>
+  String(t || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/^(partido|departamento|provincia) de /, '')
+    .trim();
+
+/**
+ * IDs del catálogo a partir de los nombres que da OpenStreetMap. Devuelve
+ * { provincia_id, partido_id } con lo que encuentre (o vacío).
+ * @param {{provincia?: string, partido?: string}} zona
+ * @param {{getProvincias: Function, getPartidos: Function}} catalogo ubicacionService
+ */
+export async function idsDesdeNombres({ provincia, partido }, catalogo) {
+  if (!provincia) return {};
+  try {
+    const provincias = await catalogo.getProvincias();
+    const buscada = normalizar(provincia);
+    const prov =
+      provincias.find((p) => normalizar(p.provincia) === buscada) ||
+      provincias.find((p) => buscada.includes(normalizar(p.provincia)) || normalizar(p.provincia).includes(buscada));
+    if (!prov) return {};
+    if (!partido) return { provincia_id: Number(prov.id) };
+    const partidos = await catalogo.getPartidos(prov.id);
+    const nombre = normalizar(partido);
+    const part = partidos.find((p) => normalizar(p.partido) === nombre);
+    return part ? { provincia_id: Number(prov.id), partido_id: Number(part.id) } : { provincia_id: Number(prov.id) };
+  } catch {
+    return {};
+  }
 }
 
 const MENSAJES_GEO = {

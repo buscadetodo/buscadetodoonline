@@ -5,8 +5,7 @@ import BANNERS_DE_FABRICA from '../config/banners';
 /**
  * Banners del carrusel de la home.
  *
- * CONTRATO PROPUESTO (el backend todavía no tiene el recurso; GET /banners/
- * responde 404 en dev). Mismo estilo que /rubros/ y /productos/:
+ * Contrato del backend (R-005, bloque 4):
  *
  *   GET    /banners/?vigentes=true   público, sin token. Solo activos y dentro
  *                                    de su vigencia, ordenados por `orden`.
@@ -19,13 +18,12 @@ import BANNERS_DE_FABRICA from '../config/banners';
  *             con_texto, fondo, icono, activo, orden, desde, hasta,
  *             creado, modificado }
  *
- *   - titulo: obligatorio, hasta 80 caracteres. texto hasta 160, boton hasta 30.
+ *   - titulo: obligatorio, hasta 150 caracteres. texto hasta 500, boton hasta 60.
  *   - link: ruta del sitio ("/buscar") o URL https. Hasta 300.
  *   - imagen_url / imagen_movil_url: URL https de la foto (1440 × 340 y
- *     800 × 500). Por ahora se cargan como URL, igual que la de los productos;
- *     si más adelante hay un endpoint para subir archivos, solo cambia el
- *     formulario.
- *   - con_texto: boolean (default true). false = la foto ya trae el texto.
+ *     800 × 500). Con FEATURE_IMAGENES se pueden subir a /imagenes/.
+ *   - con_texto y activo: la API los devuelve como 'y' / 'n' (acepta también
+ *     booleanos). false / 'n' = la foto ya trae el texto / banner apagado.
  *   - fondo: 'marino' | 'azul' | 'ambar'. icono: nombre de ícono. Se usan
  *     cuando no hay foto.
  *   - desde / hasta: 'AAAA-MM-DD' o null, en hora de Argentina, ambos
@@ -49,10 +47,10 @@ export const desdeApi = (b) => ({
   link: b.link ?? '',
   imagen: b.imagen_url ?? '',
   imagenMovil: b.imagen_movil_url ?? '',
-  conTexto: b.con_texto !== false,
+  conTexto: b.con_texto !== false && b.con_texto !== 'n',
   fondo: b.fondo || 'marino',
   icono: b.icono ?? '',
-  activo: b.activo !== false,
+  activo: b.activo !== false && b.activo !== 'n',
   orden: Number(b.orden) || 0,
   desde: b.desde ? String(b.desde).slice(0, 10) : '',
   hasta: b.hasta ? String(b.hasta).slice(0, 10) : '',
@@ -68,10 +66,10 @@ export const aApi = (b) => {
     link: texto(b.link),
     imagen_url: texto(b.imagen),
     imagen_movil_url: texto(b.imagenMovil),
-    con_texto: b.conTexto !== false,
+    con_texto: b.conTexto !== false ? 'y' : 'n',
     fondo: b.fondo || 'marino',
     icono: texto(b.icono),
-    activo: b.activo !== false,
+    activo: b.activo !== false ? 'y' : 'n',
     orden: Number(b.orden) || 0,
     desde: b.desde || null,
     hasta: b.hasta || null,

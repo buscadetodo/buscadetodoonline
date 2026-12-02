@@ -30,7 +30,7 @@ const claveComercio = (p) =>
   p?.mayorista_id != null ? `mayorista:${p.mayorista_id}` : `minorista:${p?.minorista_id}`;
 
 /** − / + con el número editable en el medio (se confirma al salir del campo). */
-function SelectorCantidad({ cantidad, max, onCambiar, nombre }) {
+export function SelectorCantidad({ cantidad, max, onCambiar, nombre }) {
   const [texto, setTexto] = useState(String(cantidad));
   useEffect(() => setTexto(String(cantidad)), [cantidad]);
   const confirmar = () => {

@@ -1,0 +1,217 @@
+.fletes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.fletes-cabecera h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  color: var(--color-marino, #0b2346);
+}
+
+.fletes-cabecera p {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.fletes-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.fletes-filtros .form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex: 1 1 420px;
+}
+
+.fletes-filtros .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1 1 180px;
+  font-size: 0.9rem;
+}
+
+.fletes-filtros .form-group label {
+  font-weight: 600;
+}
+
+.fletes-filtros .form-input {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.fletes-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 0.6rem;
+  cursor: pointer;
+}
+
+.fletes-abierta {
+  margin-left: auto;
+}
+
+.fletes-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: #b91c1c;
+}
+
+.fletes-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+.fletes-vacio > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.fletes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.flete-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.flete-cabecera {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.flete-cabecera h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.flete-icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.flete-vehiculo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.flete-frio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.8rem;
+}
+
+.flete-frio svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.flete-puntaje {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.flete-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.flete-datos dt {
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+
+.flete-datos dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.flete-zonas,
+.flete-descripcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.flete-zonas svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: #0f766e;
+}
+
+.flete-descripcion {
+  color: var(--color-texto-suave);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.flete-tarjeta .contacto-acciones {
+  margin-top: auto;
+}
+
+.fletes-mas {
+  align-self: center;
+}
+
+@media (max-width: 600px) {
+  .fletes-abierta {
+    margin-left: 0;
+    width: 100%;
+  }
+}

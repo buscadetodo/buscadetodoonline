@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FEATURE_PRODUCTOS } from '../../config/features';
+import { FEATURE_PEDIDOS, FEATURE_PRODUCTOS } from '../../config/features';
+import pedidosService from '../../services/pedidosService';
 import { useFichaComercial, useMisComercios } from '../../hooks';
 import productosService from '../../services/productosService';
 import AvisoFichaComercial from '../../components/AvisoFichaComercial/AvisoFichaComercial';
@@ -95,6 +96,20 @@ function PanelVendedor({ tipo }) {
     };
   }, [tipo, idsComercios, loadingComercios]);
 
+  // Pedidos que esperan respuesta (R-005)
+  const [pendientes, setPendientes] = useState(null);
+  useEffect(() => {
+    if (!FEATURE_PEDIDOS || sinFicha) return undefined;
+    let vigente = true;
+    pedidosService
+      .listar({ como: 'comercio', estado: 'enviado', limit: TOPE })
+      .then((lista) => vigente && setPendientes(lista.length))
+      .catch(() => vigente && setPendientes(null));
+    return () => {
+      vigente = false;
+    };
+  }, [sinFicha]);
+
   const sinStock = productos.filter((p) => Number(p.stock) <= 0).length;
   const unidades = productos.reduce((total, p) => total + Math.max(0, Number(p.stock) || 0), 0);
   const ultimos = [...productos]
@@ -133,6 +148,19 @@ function PanelVendedor({ tipo }) {
         </section>
       )}
 
+      {FEATURE_PEDIDOS && !sinFicha && pendientes > 0 && (
+        <Link to="/pedidos?como=comercio&estado=enviado" className="panel-aviso panel-aviso-pedidos">
+          <Icon name="receipt" />
+          <span>
+            <strong>
+              Tenés {pendientes >= TOPE ? `${TOPE}+` : pendientes} {pendientes === 1 ? 'pedido nuevo' : 'pedidos nuevos'} para
+              confirmar.
+            </strong>{' '}
+            Confirmalos o avisale al cliente si no podés →
+          </span>
+        </Link>
+      )}
+
       <section className="dashboard-section">
         <h2>Acciones rápidas</h2>
         <div className="actions-grid">
@@ -152,6 +180,12 @@ function PanelVendedor({ tipo }) {
             <Link to="/productos" className="action-card" style={{ '--color': 'var(--color-primario-hover)' }}>
               <span className="action-icon"><Icon name="package" /></span>
               <span className="action-title">Mis publicaciones</span>
+            </Link>
+          )}
+          {FEATURE_PEDIDOS && !sinFicha && (
+            <Link to="/pedidos?como=comercio" className="action-card" style={{ '--color': 'var(--color-primario)' }}>
+              <span className="action-icon"><Icon name="receipt" /></span>
+              <span className="action-title">Pedidos recibidos</span>
             </Link>
           )}
           <Link to="/perfil" className="action-card" style={{ '--color': 'var(--color-enlace)' }}>

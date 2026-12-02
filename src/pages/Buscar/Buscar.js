@@ -10,6 +10,8 @@ import FichaSegunSesion from '../../components/Tienda/FichaSegunSesion';
 import VistosRecientemente from '../../components/Tienda/VistosRecientemente';
 import mensajeDeError from '../../api/mensajeDeError';
 import { formatearPrecio } from '../../utils/formato';
+import { FEATURE_CONTACTO_UBICACION } from '../../config/features';
+import useZonaVisitante from '../../hooks/useZonaVisitante';
 import './Buscar.css';
 
 const POR_PAGINA = 24;
@@ -44,6 +46,13 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
   const max = params.get('max') || '';
   const soloStock = params.get('stock') === '1';
   const orden = params.get('orden') || '';
+  // Zona del visitante (R-005): en /buscar se filtra por los comercios que
+  // llegan a su partido, salvo que pida ver todas (?zona=todas). En la tienda
+  // de un comercio no se filtra.
+  const zonaVisitante = useZonaVisitante();
+  const verTodasLasZonas = params.get('zona') === 'todas';
+  const hayZona = FEATURE_CONTACTO_UBICACION && !comercioFijo && Boolean(zonaVisitante?.partido_id);
+  const zonaActiva = hayZona && !verTodasLasZonas ? zonaVisitante : null;
 
   const { rubros, nombreRubro } = useRubrosPublicos();
   const { nombreDe, opciones: comercios } = useCatalogoComercios();
@@ -77,8 +86,10 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
       rubro_id: rubro || undefined,
       mayorista_id: tipo === 'mayorista' ? id : undefined,
       minorista_id: tipo === 'minorista' ? id : undefined,
+      provincia_id: zonaActiva?.provincia_id || undefined,
+      partido_id: zonaActiva?.partido_id || undefined,
     };
-  }, [q, rubro, comercio]);
+  }, [q, rubro, comercio, zonaActiva?.provincia_id, zonaActiva?.partido_id]);
 
   const cargar = useCallback(
     async (offset = 0) => {
@@ -197,6 +208,23 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
               </select>
             </label>
           </div>
+
+          {hayZona && (
+            <p className="buscar-zona">
+              <Icon name="location" />
+              {zonaActiva ? (
+                <>
+                  <span>Comercios que llegan a <strong>{zonaVisitante.texto}</strong></span>
+                  <button type="button" onClick={() => cambiar({ zona: 'todas' })}>Ver todas las zonas</button>
+                </>
+              ) : (
+                <>
+                  <span>Productos de todas las zonas</span>
+                  <button type="button" onClick={() => cambiar({ zona: null })}>Solo {zonaVisitante.texto}</button>
+                </>
+              )}
+            </p>
+          )}
 
           {activos.length > 0 && (
             <div className="buscar-chips">

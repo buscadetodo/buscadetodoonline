@@ -48,6 +48,9 @@ const productosService = {
     if (filters.minorista_id) params.minorista_id = filters.minorista_id;
     if (filters.rubro_id) params.rubro_id = filters.rubro_id;
     if (filters.search) params.search = filters.search;
+    // R-005: productos de comercios que llegan a esa zona
+    if (filters.provincia_id) params.provincia_id = filters.provincia_id;
+    if (filters.partido_id) params.partido_id = filters.partido_id;
     if (filters.limit) params.limit = filters.limit;
     if (filters.offset) params.offset = filters.offset;
 

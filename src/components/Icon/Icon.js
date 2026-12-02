@@ -67,6 +67,14 @@ import {
   Warehouse,
   Wheat,
   X,
+  Star,
+  MessageCircle,
+  MessagesSquare,
+  Flag,
+  Upload,
+  Send,
+  CircleSlash,
+  Route,
 } from 'lucide-react';
 import './Icon.css';
 
@@ -142,6 +150,14 @@ const ICONOS = {
   'share-ios': Share, // el botón Compartir de iPhone (cuadrado con flecha)
   phone: Phone,
   lock: Lock,
+  whatsapp: MessageCircle,
+  mensajes: MessagesSquare,
+  enviar: Send,
+  star: Star,
+  denunciar: Flag,
+  upload: Upload,
+  cancelar: CircleSlash,
+  flete: Route,
 
   // Vehículos
   car: Car,

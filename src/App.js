@@ -8,9 +8,17 @@ import { ToastProvider } from './components/Toast/Toast';
 // Context
 import { AuthProvider } from './context/AuthContext';
 import { PerfilProvider } from './context/PerfilContext';
+import { CarritoProvider } from './context/CarritoContext';
 
 // Config
-import { FEATURE_CUENTA_EMAIL, FEATURE_PRODUCTOS } from './config/features';
+import {
+  FEATURE_CONTACTO_UBICACION,
+  FEATURE_CUENTA_EMAIL,
+  FEATURE_FLETES,
+  FEATURE_PEDIDOS,
+  FEATURE_PRODUCTOS,
+  FEATURE_RESENAS,
+} from './config/features';
 
 // Layout
 import Layout from './components/Layout/Layout';
@@ -64,6 +72,7 @@ import ProductoForm from './pages/Productos/ProductoForm';
 import RubrosList from './pages/Admin/RubrosList';
 import BannersAdmin from './pages/Admin/BannersAdmin';
 import UsuariosList from './pages/Admin/UsuariosList';
+import DenunciasList from './pages/Admin/DenunciasList';
 
 // Perfil
 import Perfil from './pages/Perfil/Perfil';
@@ -78,7 +87,16 @@ import TiendaLayout from './components/Tienda/TiendaLayout';
 import ProductosInicio from './pages/Productos/ProductosInicio';
 import TiendaComercio from './pages/Tienda/TiendaComercio';
 import Carrito from './pages/Carrito/Carrito';
+import CarritoApi from './pages/Carrito/CarritoApi';
 import { RedirigirATienda } from './pages/Tienda/RedirigirATienda';
+
+// Fletes, pedidos y denuncias (R-005)
+import FletesDirectorio from './pages/Fletes/FletesDirectorio';
+import PedidosList from './pages/Pedidos/PedidosList';
+import PedidoDetalle from './pages/Pedidos/PedidoDetalle';
+import SolicitudesList from './pages/Fletes/SolicitudesList';
+import SolicitudFleteForm from './pages/Fletes/SolicitudFleteForm';
+import SolicitudDetalle from './pages/Fletes/SolicitudDetalle';
 
 // 404
 import NotFound from './pages/NotFound/NotFound';
@@ -88,6 +106,7 @@ function App() {
     <ToastProvider>
       <AuthProvider>
         <PerfilProvider>
+        <CarritoProvider>
           <Router>
           <TituloPorRuta />
           <Routes>
@@ -97,7 +116,8 @@ function App() {
           <Route path="/terminos" element={<Terminos />} />
           <Route path="/buscar" element={<TiendaLayout><Buscar /></TiendaLayout>} />
           <Route path="/tienda/:tipo/:id" element={<TiendaComercio />} />
-          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/carrito" element={FEATURE_PEDIDOS ? <CarritoApi /> : <Carrito />} />
+          {FEATURE_CONTACTO_UBICACION && <Route path="/fletes" element={<FletesDirectorio />} />}
           
           {/* Auth - Sistema nuevo (Universal) */}
           <Route path="/login" element={<Login />} />
@@ -208,6 +228,29 @@ function App() {
           }
         />
 
+        {/* Cada dueño edita su propio minorista o fletero (la API valida que
+            sea suyo); el resto de /minoristas y /transportistas es del admin. */}
+        <Route
+          path="/minoristas/:id/editar"
+          element={
+            <PrivateRoute>
+              <Layout>
+                <MinoristaForm />
+              </Layout>
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/transportistas/:id/editar"
+          element={
+            <PrivateRoute>
+              <Layout>
+                <TransportistaForm />
+              </Layout>
+            </PrivateRoute>
+          }
+        />
+
         <Route
           path="/transportistas/*"
           element={
@@ -282,6 +325,19 @@ function App() {
           }
         />
 
+        {FEATURE_RESENAS && (
+          <Route
+            path="/denuncias"
+            element={
+              <PrivateRoute adminOnly>
+                <Layout>
+                  <DenunciasList />
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
+
         <Route
           path="/usuarios/*"
           element={
@@ -308,6 +364,41 @@ function App() {
           }
         />
 
+        {/* Pedidos sin pago (R-005). /pedidos/:id es el link de los mails */}
+        {FEATURE_PEDIDOS && (
+          <Route
+            path="/pedidos/*"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<PedidosList />} />
+                    <Route path="/:id" element={<PedidoDetalle />} />
+                  </Routes>
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
+
+        {/* Solicitudes de flete (R-005). /solicitudes-flete/:id es el link de los mails */}
+        {FEATURE_FLETES && (
+          <Route
+            path="/solicitudes-flete/*"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<SolicitudesList />} />
+                    <Route path="/nueva" element={<SolicitudFleteForm />} />
+                    <Route path="/:id" element={<SolicitudDetalle />} />
+                  </Routes>
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
+
         {/* Agregar Perfil */}
         <Route
           path="/agregar-perfil"
@@ -324,6 +415,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>
+        </CarritoProvider>
         </PerfilProvider>
       </AuthProvider>
     </ToastProvider>

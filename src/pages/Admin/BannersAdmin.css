@@ -332,3 +332,11 @@
     margin-left: auto;
   }
 }
+
+/* Subir fotos a /imagenes/ (R-005) */
+.banners-admin-subir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}

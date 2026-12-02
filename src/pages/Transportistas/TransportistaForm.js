@@ -5,6 +5,13 @@ import transportistasService from '../../services/transportistasService';
 import SelectorUsuario from '../../components/SelectorUsuario/SelectorUsuario';
 import mensajeDeError from '../../api/mensajeDeError';
 import Icon from '../../components/Icon/Icon';
+import CamposContacto from '../../components/Ubicacion/CamposContacto';
+import SelectorPartidos from '../../components/Ubicacion/SelectorPartidos';
+import ubicacionService from '../../services/ubicacionService';
+import useAuth from '../../hooks/useAuth';
+import { esAdmin } from '../../config/roles';
+import { FEATURE_CONTACTO_UBICACION } from '../../config/features';
+import { esWhatsappValido, soloDigitos } from '../../utils/contacto';
 import {
   errorTextoConHtml,
   esPatenteValida,
@@ -22,6 +29,10 @@ import '../Forms/Forms.css';
  *
  * A diferencia de mayorista/minorista, el transportista NO tiene razón social,
  * CUIT, rubro ni horarios/días de atención.
+ *
+ * R-005: suma whatsapp, email_contacto y partidos_ids (los partidos que
+ * cubre; el alta y la edición los reemplazan). La patente es privada: solo la
+ * ven el dueño y el admin.
  */
 
 // Mismos valores que usa la pantalla de alta de perfil, para no terminar con
@@ -33,6 +44,9 @@ function TransportistaForm() {
   const navigate = useNavigate();
   const isEdit = Boolean(id);
   const toast = useToast();
+  const { user } = useAuth();
+  const admin = esAdmin(user);
+  const [partidos, setPartidos] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -47,6 +61,8 @@ function TransportistaForm() {
     precio_base: '',
     precio_por_km: '',
     descripcion: '',
+    whatsapp: '',
+    email_contacto: '',
   });
 
   useEffect(() => {
@@ -71,7 +87,12 @@ function TransportistaForm() {
         precio_base: t.precio_base ?? '',
         precio_por_km: t.precio_por_km ?? '',
         descripcion: t.descripcion ?? '',
+        whatsapp: t.whatsapp ?? '',
+        email_contacto: t.email_contacto ?? '',
       });
+      if (FEATURE_CONTACTO_UBICACION && Array.isArray(t.partidos_ids) && t.partidos_ids.length) {
+        setPartidos(await ubicacionService.partidosPorIds(t.partidos_ids));
+      }
     } catch (err) {
       setError('Error al cargar datos del transportista');
     } finally {
@@ -106,6 +127,17 @@ function TransportistaForm() {
       return;
     }
 
+    if (FEATURE_CONTACTO_UBICACION) {
+      if (!esWhatsappValido(formData.whatsapp)) {
+        setError('El WhatsApp tiene que tener entre 10 y 13 números, con código de área.');
+        return;
+      }
+      if (partidos.length === 0) {
+        setError('Elegí al menos un partido donde hacés fletes, así te encuentran.');
+        return;
+      }
+    }
+
     try {
       setLoading(true);
 
@@ -119,6 +151,11 @@ function TransportistaForm() {
         precio_por_km: parseFloat(formData.precio_por_km) || 0,
         descripcion: formData.descripcion.trim() || null,
       };
+      if (FEATURE_CONTACTO_UBICACION) {
+        payload.whatsapp = soloDigitos(formData.whatsapp) || null;
+        payload.email_contacto = formData.email_contacto.trim() || null;
+        payload.partidos_ids = partidos.map((z) => Number(z.partido_id));
+      }
 
       if (isEdit) {
         await transportistasService.update(id, payload);
@@ -128,7 +165,7 @@ function TransportistaForm() {
         toast.success('Transportista creado correctamente');
       }
 
-      navigate('/transportistas');
+      navigate(admin ? '/transportistas' : '/transportista/dashboard');
     } catch (err) {
       const errorMessage = mensajeDeError(err, 'Error al guardar el transportista');
       setError(errorMessage);
@@ -146,7 +183,7 @@ function TransportistaForm() {
     <div className="form-page">
       <div className="form-header">
         <h1>{isEdit ? <><Icon name="edit" /> Editar Transportista</> : <><Icon name="add" /> Nuevo Transportista</>}</h1>
-        <button onClick={() => navigate('/transportistas')} className="btn btn-secondary">
+        <button onClick={() => navigate(admin ? '/transportistas' : '/transportista/dashboard')} className="btn btn-secondary">
           ← Volver
         </button>
       </div>
@@ -183,6 +220,29 @@ function TransportistaForm() {
               />
             </div>
           </div>
+
+          {FEATURE_CONTACTO_UBICACION && (
+            <div className="form-section">
+              <h3>Contacto</h3>
+              <CamposContacto
+                datos={formData}
+                onChange={(cambios) => setFormData((prev) => ({ ...prev, ...cambios }))}
+                conUbicacion={false}
+              />
+            </div>
+          )}
+
+          {FEATURE_CONTACTO_UBICACION && (
+            <div className="form-section">
+              <h3>Zonas donde hacés fletes *</h3>
+              <SelectorPartidos
+                idBase="cobertura"
+                value={partidos}
+                onChange={setPartidos}
+                ayuda="Los partidos donde levantás y entregás carga. Te muestran en el directorio de fletes de esas zonas."
+              />
+            </div>
+          )}
 
           <div className="form-section">
             <h3>Vehículo</h3>
@@ -221,7 +281,9 @@ function TransportistaForm() {
                   maxLength={PATENTE_MAX}
                   aria-describedby="patente-ayuda"
                 />
-                <small id="patente-ayuda" className="form-help">{PATENTE_AYUDA}</small>
+                <small id="patente-ayuda" className="form-help">
+                  {PATENTE_AYUDA}. No se muestra en tu perfil público.
+                </small>
               </div>
             </div>
 
@@ -301,7 +363,7 @@ function TransportistaForm() {
           </div>
 
           <div className="form-actions">
-            <button type="button" onClick={() => navigate('/transportistas')} className="btn btn-secondary">
+            <button type="button" onClick={() => navigate(admin ? '/transportistas' : '/transportista/dashboard')} className="btn btn-secondary">
               Cancelar
             </button>
             <button type="submit" disabled={loading} className="btn btn-primary">

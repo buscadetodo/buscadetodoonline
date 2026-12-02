@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import productosService from '../../services/productosService';
-import { agregarAlCarrito, cantidadEnCarrito } from '../../utils/carrito';
+import { useCarrito } from '../../context/CarritoContext';
 import { leerUltimoPedido } from '../../utils/ultimosPedidos';
 import { formatearNumero } from '../../utils/formato';
 import Icon from '../Icon/Icon';
@@ -30,6 +30,7 @@ function RepetirPedido({ comercio, nombre }) {
   const pedido = useMemo(() => leerUltimoPedido(usuarioId, comercio), [usuarioId, comercio]);
   const [estado, setEstado] = useState(''); // '' | 'cargando' | 'listo'
   const [resultado, setResultado] = useState(null);
+  const { agregar, cantidadDe } = useCarrito();
 
   if (!usuarioId || !pedido) return null;
 
@@ -44,25 +45,33 @@ function RepetirPedido({ comercio, nombre }) {
     const faltan = [];
     let sinConexion = 0;
 
-    respuestas.forEach((r, n) => {
+    // De a uno: con el carrito en la API cada alta devuelve el carrito entero
+    for (let n = 0; n < respuestas.length; n += 1) {
+      const r = respuestas[n];
       const item = pedido.items[n];
       if (r.status !== 'fulfilled') {
         if (r.reason?.response?.status === 404) faltan.push(item.nombre);
         else sinConexion += 1;
-        return;
+        continue;
       }
       const p = r.value?.data ?? r.value;
       const stock = Number(p?.stock) || 0;
-      if (!p?.id || stock <= 0) {
+      // Un producto con variantes hay que elegirlo a mano: no se sabe cuál era
+      if (!p?.id || stock <= 0 || (Array.isArray(p.variantes) && p.variantes.length > 0)) {
         faltan.push(item.nombre);
-        return;
+        continue;
       }
       const deseada = Math.min(item.cantidad, stock);
       if (deseada < item.cantidad) ajustados.push(`${p.nombre} (quedan ${formatearNumero(stock)})`);
-      const yaHay = cantidadEnCarrito(usuarioId, p.id);
-      if (deseada > yaHay) agregarAlCarrito(usuarioId, p, deseada - yaHay);
-      agregados.push(p.nombre);
-    });
+      const yaHay = cantidadDe(p.id);
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        if (deseada > yaHay) await agregar(p, deseada - yaHay);
+        agregados.push(p.nombre);
+      } catch {
+        faltan.push(item.nombre);
+      }
+    }
 
     setResultado({ agregados, ajustados, faltan, sinConexion });
     setEstado('listo');

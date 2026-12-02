@@ -316,3 +316,78 @@
 .ficha-comercio:hover {
   text-decoration: underline;
 }
+
+/* R-005: galería, variantes, mínimos y tramos */
+.ficha-miniaturas {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+}
+
+.ficha-miniaturas button {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ficha-miniaturas button.activa {
+  border-color: var(--color-acento);
+}
+
+.ficha-miniaturas img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ficha-variante {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+
+.ficha-variante label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ficha-variante select {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.ficha-minimo,
+.ficha-tramos {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+}
+
+.ficha-tramos {
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+.ficha-denunciar {
+  margin-top: 1rem;
+}

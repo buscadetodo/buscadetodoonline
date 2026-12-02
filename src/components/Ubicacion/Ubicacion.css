@@ -1,0 +1,113 @@
+.selector-partidos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.partidos-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.partidos-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #0b2346;
+  font-size: 0.875rem;
+}
+
+.partidos-chips button {
+  display: inline-flex;
+  border: 0;
+  background: none;
+  padding: 0.15rem;
+  border-radius: 999px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.partidos-chips button:hover {
+  background: #d3e5ff;
+}
+
+.partidos-vacio {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.partidos-lista {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.15rem 1rem;
+}
+
+.partidos-leyenda {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.partidos-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.partidos-todos {
+  grid-column: 1 / -1;
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: #0b6cf0;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.form-help-error {
+  color: #b91c1c;
+}
+
+/* Contacto en la tienda y en el directorio de fleteros */
+.contacto-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  background: #1f8f4e;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-whatsapp:hover {
+  background: #187a41;
+  color: #fff;
+}

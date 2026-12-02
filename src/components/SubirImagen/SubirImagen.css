@@ -1,0 +1,148 @@
+.subir-imagen-etiqueta {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.subir-imagen-cuerpo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.subir-imagen-vista {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.subir-imagen-vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.subir-imagen-cuadrada {
+  width: 96px;
+  height: 96px;
+}
+
+.subir-imagen-ancha {
+  width: 220px;
+  height: 88px;
+}
+
+.subir-imagen-acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.subir-imagen-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.subir-imagen-quitar {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #b91c1c;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.form-help-error {
+  color: #b91c1c;
+}
+
+/* Galería del producto */
+.galeria {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.galeria-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.galeria-item {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.galeria-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galeria-acciones {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2rem;
+  background: rgba(11, 35, 70, 0.7);
+}
+
+.galeria-acciones button {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.galeria-acciones button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.galeria-acciones button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.galeria-agregar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.galeria-agregar:hover:not(:disabled) {
+  border-color: #0b6cf0;
+  color: #0b6cf0;
+}
