@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useFichaComercial } from '../../hooks';
 import { usePerfilActivo } from '../../context/PerfilContext';
 import { esAdmin } from '../../config/roles';
-import { FEATURE_PRODUCTOS } from '../../config/features';
+import { FEATURE_FLETES, FEATURE_PEDIDOS, FEATURE_PRODUCTOS, FEATURE_RESENAS } from '../../config/features';
 import { APP_VERSION } from '../../config/version';
 import Modal from '../Modal/Modal';
 import Icon from '../Icon/Icon';
@@ -35,6 +35,7 @@ function Sidebar({ onNavigate }) {
     { path: '/rubros', icon: 'folder', label: 'Rubros' },
     { path: '/banners', icon: 'imagen', label: 'Banners' },
     { path: '/usuarios', icon: 'users', label: 'Usuarios' },
+    { path: '/denuncias', icon: 'denunciar', label: 'Denuncias', feature: FEATURE_RESENAS },
     { path: '/perfil', icon: 'settings', label: 'Mi Perfil' },
   ];
 
@@ -61,6 +62,8 @@ function Sidebar({ onNavigate }) {
     ...(altaPendiente ? [altaPendiente] : []),
     // El catálogo solo se alcanzaba desde las tarjetas del panel
     { path: '/productos', icon: 'package', label: 'Mis publicaciones', feature: FEATURE_PRODUCTOS },
+    { path: '/pedidos', icon: 'receipt', label: 'Pedidos', feature: FEATURE_PEDIDOS },
+    { path: '/solicitudes-flete', icon: 'flete', label: 'Fletes', feature: FEATURE_FLETES },
     { path: '/mayoristas', icon: 'mayorista', label: 'Explorar mayoristas' },
     { path: '/perfil', icon: 'settings', label: 'Mi Perfil' },
   ];

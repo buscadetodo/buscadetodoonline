@@ -2,33 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon/Icon';
 import useAuth from '../../hooks/useAuth';
-import { contarCarrito, esClaveDeCarrito, EVENTO_CARRITO, leerCarrito } from '../../utils/carrito';
+import { useCarrito } from '../../context/CarritoContext';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import './Tienda.css';
 
 /**
  * Ícono del carrito con la cantidad de unidades y un desplegable con lo que
- * tiene guardado. No hay botón de "enviar pedido" porque la API todavía no
- * tiene pedidos: el desplegable lo dice.
+ * tiene guardado. El carrito viene de CarritoContext (API o navegador).
  */
 function MiniCarrito() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [abierto, setAbierto] = useState(false);
-  // Solo sirve para volver a dibujar cuando cambia el carrito
-  const [, setVersion] = useState(0);
   const caja = useRef(null);
-
-  // Se actualiza cuando cambia el carrito (en esta pestaña o en otra)
-  useEffect(() => {
-    const refrescar = () => setVersion((v) => v + 1);
-    const enOtraPestana = (e) => esClaveDeCarrito(e.key) && refrescar();
-    window.addEventListener(EVENTO_CARRITO, refrescar);
-    window.addEventListener('storage', enOtraPestana);
-    return () => {
-      window.removeEventListener(EVENTO_CARRITO, refrescar);
-      window.removeEventListener('storage', enOtraPestana);
-    };
-  }, []);
+  const { items, unidades, total } = useCarrito();
 
   // Cerrar con Escape o clic afuera
   useEffect(() => {
@@ -43,10 +29,6 @@ function MiniCarrito() {
     };
   }, [abierto]);
 
-  const id = isAuthenticated ? user?.id : null;
-  const items = leerCarrito(id);
-  const unidades = contarCarrito(id);
-  const total = items.reduce((s, i) => s + (Number(i.producto?.precio) || 0) * i.cantidad, 0);
 
   return (
     <div className="mini-carrito" ref={caja}>
@@ -79,18 +61,21 @@ function MiniCarrito() {
           ) : (
             <>
               <ul className="mini-carrito-lista">
-                {items.map(({ producto, cantidad }) => (
-                  <li key={producto.id}>
+                {items.map((i) => (
+                  <li key={i.id}>
                     <span className="mini-carrito-img">
-                      {producto.imagen_url ? <img src={producto.imagen_url} alt="" /> : <Icon name="package" />}
+                      {i.imagen_url ? <img src={i.imagen_url} alt="" /> : <Icon name="package" />}
                     </span>
                     <span className="mini-carrito-dato">
-                      <span className="mini-carrito-nombre">{producto.nombre}</span>
+                      <span className="mini-carrito-nombre">
+                        {i.nombre}
+                        {i.variante ? ` (${i.variante})` : ''}
+                      </span>
                       <span className="mini-carrito-cant">
-                        {formatearNumero(cantidad)} × {formatearPrecio(producto.precio)}
+                        {formatearNumero(i.cantidad)} × {formatearPrecio(i.precio)}
                       </span>
                     </span>
-                    <span className="mini-carrito-sub">{formatearPrecio((Number(producto.precio) || 0) * cantidad)}</span>
+                    <span className="mini-carrito-sub">{formatearPrecio(i.subtotal)}</span>
                   </li>
                 ))}
               </ul>

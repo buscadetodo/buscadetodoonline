@@ -8,11 +8,13 @@ import { ToastProvider } from './components/Toast/Toast';
 // Context
 import { AuthProvider } from './context/AuthContext';
 import { PerfilProvider } from './context/PerfilContext';
+import { CarritoProvider } from './context/CarritoContext';
 
 // Config
 import {
   FEATURE_CONTACTO_UBICACION,
   FEATURE_CUENTA_EMAIL,
+  FEATURE_PEDIDOS,
   FEATURE_PRODUCTOS,
 } from './config/features';
 
@@ -82,10 +84,13 @@ import TiendaLayout from './components/Tienda/TiendaLayout';
 import ProductosInicio from './pages/Productos/ProductosInicio';
 import TiendaComercio from './pages/Tienda/TiendaComercio';
 import Carrito from './pages/Carrito/Carrito';
+import CarritoApi from './pages/Carrito/CarritoApi';
 import { RedirigirATienda } from './pages/Tienda/RedirigirATienda';
 
-// Fletes (R-005)
+// Fletes, pedidos y denuncias (R-005)
 import FletesDirectorio from './pages/Fletes/FletesDirectorio';
+import PedidosList from './pages/Pedidos/PedidosList';
+import PedidoDetalle from './pages/Pedidos/PedidoDetalle';
 
 // 404
 import NotFound from './pages/NotFound/NotFound';
@@ -95,6 +100,7 @@ function App() {
     <ToastProvider>
       <AuthProvider>
         <PerfilProvider>
+        <CarritoProvider>
           <Router>
           <TituloPorRuta />
           <Routes>
@@ -104,7 +110,7 @@ function App() {
           <Route path="/terminos" element={<Terminos />} />
           <Route path="/buscar" element={<TiendaLayout><Buscar /></TiendaLayout>} />
           <Route path="/tienda/:tipo/:id" element={<TiendaComercio />} />
-          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/carrito" element={FEATURE_PEDIDOS ? <CarritoApi /> : <Carrito />} />
           {FEATURE_CONTACTO_UBICACION && <Route path="/fletes" element={<FletesDirectorio />} />}
           
           {/* Auth - Sistema nuevo (Universal) */}
@@ -339,6 +345,23 @@ function App() {
           }
         />
 
+        {/* Pedidos sin pago (R-005). /pedidos/:id es el link de los mails */}
+        {FEATURE_PEDIDOS && (
+          <Route
+            path="/pedidos/*"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<PedidosList />} />
+                    <Route path="/:id" element={<PedidoDetalle />} />
+                  </Routes>
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+        )}
+
         {/* Agregar Perfil */}
         <Route
           path="/agregar-perfil"
@@ -355,6 +378,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
           </Routes>
         </Router>
+        </CarritoProvider>
         </PerfilProvider>
       </AuthProvider>
     </ToastProvider>

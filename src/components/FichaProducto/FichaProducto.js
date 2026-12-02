@@ -4,6 +4,10 @@ import Modal from '../Modal/Modal';
 import Icon from '../Icon/Icon';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { guardarVisto } from '../../utils/vistos';
+import productosService from '../../services/productosService';
+import mensajeDeError from '../../api/mensajeDeError';
+import { FEATURE_IMAGENES, FEATURE_PEDIDOS, FEATURE_RESENAS } from '../../config/features';
+import ModalDenuncia from '../Resenas/ModalDenuncia';
 import './FichaProducto.css';
 
 /**
@@ -21,7 +25,14 @@ import './FichaProducto.css';
  * @param {number}   [props.enCarrito]     unidades que ya tiene en el carrito
  * @param {number}   [props.cantidadInicial]
  * @param {string}   [props.aviso]         mensaje de confirmación para mostrar arriba del botón
- * @param {Function} props.onAgregar       recibe la cantidad elegida
+ * @param {Function} props.onAgregar       recibe la cantidad elegida y la variante (o null);
+ *                                         si devuelve una promesa que falla, se muestra el error
+ *
+ * R-005: con FEATURE_PEDIDOS o FEATURE_IMAGENES se pide el detalle del
+ * producto (GET /productos/{id}) para tener la galería (`imagenes`) y las
+ * variantes. La colección no documenta los campos de las variantes ni de los
+ * tramos de precio: se leen con nombres tolerantes (`variantes[].nombre`,
+ * `precio`, `stock`, `cantidad_minima`, `multiplo`).
  * @param {Function} props.onClose
  */
 function FichaProducto({
@@ -35,12 +46,44 @@ function FichaProducto({
   onAgregar,
   onClose,
 }) {
-  const stock = Number(producto.stock) || 0;
-  const disponible = Math.max(stock - enCarrito, 0);
-  const precio = Number(producto.precio) || 0;
+  const [detalle, setDetalle] = useState(null);
+  const [varianteId, setVarianteId] = useState('');
+  const [imagenActiva, setImagenActiva] = useState(0);
+  const [agregando, setAgregando] = useState(false);
+  const [errorAgregar, setErrorAgregar] = useState('');
+  const [denunciar, setDenunciar] = useState(false);
+
+  useEffect(() => {
+    if (!FEATURE_PEDIDOS && !FEATURE_IMAGENES) return undefined;
+    let vigente = true;
+    productosService
+      .getById(producto.id)
+      .then((r) => vigente && setDetalle(r?.data ?? r))
+      .catch(() => {}); // sin detalle se muestra lo que vino en el listado
+    return () => {
+      vigente = false;
+    };
+  }, [producto.id]);
+
+  const datos = detalle?.id ? { ...producto, ...detalle } : producto;
+  const variantes = FEATURE_PEDIDOS && Array.isArray(datos.variantes) ? datos.variantes : [];
+  const variante = variantes.find((v) => String(v.id) === String(varianteId)) || null;
+  const imagenes = Array.isArray(datos.imagenes)
+    ? datos.imagenes.map((i) => (typeof i === 'string' ? i : i?.url)).filter(Boolean)
+    : [];
+  if (datos.imagen_url && !imagenes.includes(datos.imagen_url)) imagenes.unshift(datos.imagen_url);
+  const imagen = imagenes[Math.min(imagenActiva, imagenes.length - 1)] || '';
+  const tramos = datos.precios_por_cantidad || datos.tramos;
+
+  const stock = Number(variante?.stock ?? datos.stock) || 0;
+  // Con variantes, la API controla el stock de cada una (y suma el carrito): acá no se descuenta
+  const disponible = variantes.length ? stock : Math.max(stock - enCarrito, 0);
+  const precio = Number(variante?.precio ?? datos.precio) || 0;
+  const minimo = Math.max(1, Number(datos.cantidad_minima) || 1);
+  const multiplo = Math.max(1, Number(datos.multiplo) || 1);
 
   const acotar = (n) => Math.min(Math.max(Math.round(n) || 1, 1), Math.max(disponible, 1));
-  const [cantidad, setCantidad] = useState(() => acotar(cantidadInicial));
+  const [cantidad, setCantidad] = useState(() => acotar(Math.max(cantidadInicial, minimo)));
   // El campo admite quedar vacío mientras se escribe; al salir se corrige.
   const [texto, setTexto] = useState(String(cantidad));
 
@@ -58,7 +101,8 @@ function FichaProducto({
 
   const sinStock = stock === 0;
   const todoEnCarrito = !sinStock && disponible === 0;
-  const puedeAgregar = !sinStock && !todoEnCarrito;
+  const faltaVariante = variantes.length > 0 && !variante;
+  const puedeAgregar = !sinStock && !todoEnCarrito && !agregando;
   const titulo = `ficha-producto-titulo-${producto.id}`;
 
   // Para la fila "Vistos recientemente"
@@ -67,11 +111,29 @@ function FichaProducto({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producto.id]);
 
-  const agregar = (e) => {
+  const agregar = async (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregar(cantidad);
-    fijar(1); // si la ficha sigue abierta, se arranca de nuevo desde 1
+    if (faltaVariante) {
+      setErrorAgregar('Elegí una opción antes de agregar.');
+      return;
+    }
+    if (cantidad < minimo || cantidad % multiplo !== 0) {
+      const deA = multiplo > 1 ? `Se vende de a ${formatearNumero(multiplo)} unidades` : '';
+      const min = minimo > 1 ? `la compra mínima es de ${formatearNumero(minimo)}` : '';
+      setErrorAgregar(`${[deA, min].filter(Boolean).join(' y ')}.`.replace(/^./, (c) => c.toUpperCase()));
+      return;
+    }
+    setErrorAgregar('');
+    setAgregando(true);
+    try {
+      await onAgregar(cantidad, variante ? variante.id : null);
+      fijar(minimo); // si la ficha sigue abierta, se arranca de nuevo desde el mínimo
+    } catch (err) {
+      setErrorAgregar(mensajeDeError(err, 'No pudimos sumarlo al carrito. Probá de nuevo.'));
+    } finally {
+      setAgregando(false);
+    }
   };
 
   return (
@@ -86,10 +148,22 @@ function FichaProducto({
       </button>
 
       <div className="ficha-imagen">
-        {producto.imagen_url ? (
-          <img src={producto.imagen_url} alt={producto.nombre} />
-        ) : (
-          <Icon name="package" />
+        {imagen ? <img src={imagen} alt={producto.nombre} /> : <Icon name="package" />}
+        {imagenes.length > 1 && (
+          <div className="ficha-miniaturas" role="group" aria-label="Fotos del producto">
+            {imagenes.map((url, n) => (
+              <button
+                key={url}
+                type="button"
+                className={n === imagenActiva ? 'activa' : ''}
+                onClick={() => setImagenActiva(n)}
+                aria-label={`Foto ${n + 1} de ${imagenes.length}`}
+                aria-pressed={n === imagenActiva}
+              >
+                <img src={url} alt="" />
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -108,7 +182,16 @@ function FichaProducto({
           </p>
         )}
         <h2 id={titulo} className="ficha-nombre">{producto.nombre}</h2>
-        <p className="ficha-precio">{formatearPrecio(producto.precio)}</p>
+        <p className="ficha-precio">{formatearPrecio(precio)}</p>
+        {Array.isArray(tramos) && tramos.length > 0 && (
+          <ul className="ficha-tramos" aria-label="Precio por cantidad">
+            {tramos.map((t) => (
+              <li key={String(t.desde ?? t.cantidad_desde)}>
+                Desde {formatearNumero(t.desde ?? t.cantidad_desde)} u.: <strong>{formatearPrecio(t.precio)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className={`ficha-stock ${sinStock ? 'sin-stock' : ''}`}>
           {sinStock ? 'Sin stock por ahora' : `${formatearNumero(stock)} disponibles`}
         </p>
@@ -123,14 +206,48 @@ function FichaProducto({
         </div>
 
         <form className="ficha-compra" onSubmit={agregar}>
-          {puedeAgregar && (
+          {variantes.length > 0 && (
+            <div className="ficha-variante">
+              <label htmlFor={`ficha-variante-${producto.id}`}>Opción</label>
+              <select
+                id={`ficha-variante-${producto.id}`}
+                value={varianteId}
+                onChange={(e) => {
+                  setVarianteId(e.target.value);
+                  setErrorAgregar('');
+                }}
+              >
+                <option value="">Elegí una opción</option>
+                {variantes.map((v) => {
+                  const agotada = v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0;
+                  return (
+                    <option key={v.id} value={v.id} disabled={agotada}>
+                      {v.nombre || v.descripcion || v.valor || `Opción ${v.id}`}
+                      {agotada ? ' (sin stock)' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
+          {(minimo > 1 || multiplo > 1) && (
+            <p className="ficha-minimo">
+              {[
+                multiplo > 1 && `Se vende de a ${formatearNumero(multiplo)} u.`,
+                minimo > 1 && `Compra mínima ${formatearNumero(minimo)} u.`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          {!sinStock && !todoEnCarrito && (
             <div className="ficha-cantidad">
               <label htmlFor={`ficha-cantidad-${producto.id}`}>Cantidad</label>
               <div className="selector-cantidad">
                 <button
                   type="button"
-                  onClick={() => fijar(cantidad - 1)}
-                  disabled={cantidad <= 1}
+                  onClick={() => fijar(cantidad - multiplo)}
+                  disabled={cantidad <= minimo}
                   aria-label="Quitar uno"
                 >
                   <Icon name="minus" />
@@ -146,7 +263,7 @@ function FichaProducto({
                 />
                 <button
                   type="button"
-                  onClick={() => fijar(cantidad + 1)}
+                  onClick={() => fijar(cantidad + multiplo)}
                   disabled={cantidad >= disponible}
                   aria-label="Agregar uno"
                 >
@@ -172,10 +289,24 @@ function FichaProducto({
             </p>
           )}
 
+          {errorAgregar && (
+            <p className="ficha-error" role="alert">
+              <Icon name="warning" /> {errorAgregar}
+            </p>
+          )}
+
           <button type="submit" className="ficha-btn-agregar" disabled={!puedeAgregar}>
-            <Icon name="cart" /> {sinStock ? 'Sin stock' : 'Agregar al carrito'}
+            <Icon name={agregando ? 'loading' : 'cart'} />{' '}
+            {sinStock ? 'Sin stock' : agregando ? 'Agregando…' : 'Agregar al carrito'}
           </button>
         </form>
+
+        {FEATURE_RESENAS && (
+          <button type="button" className="link-suave ficha-denunciar" onClick={() => setDenunciar(true)}>
+            <Icon name="denunciar" /> Denunciar este producto
+          </button>
+        )}
+        {denunciar && <ModalDenuncia tipo="producto" id={producto.id} onClose={() => setDenunciar(false)} />}
       </div>
     </Modal>
   );

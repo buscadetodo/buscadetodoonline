@@ -1,0 +1,431 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import useAuth from '../../hooks/useAuth';
+import { useCarrito } from '../../context/CarritoContext';
+import mayoristasService from '../../services/mayoristasService';
+import minoristasService from '../../services/minoristasService';
+import pedidosService, { ENTREGAS, FORMAS_PAGO } from '../../services/pedidosService';
+import mensajeDeError, { codigoDeError } from '../../api/mensajeDeError';
+import { formatearNumero, formatearPrecio } from '../../utils/formato';
+import Icon from '../../components/Icon/Icon';
+import Modal from '../../components/Modal/Modal';
+import { useToast } from '../../components/Toast/Toast';
+import TiendaLayout from '../../components/Tienda/TiendaLayout';
+import { SelectorCantidad } from './Carrito';
+import '../../components/FichaProducto/FichaProducto.css'; // selector − / +
+import './Carrito.css';
+
+const SERVICIOS = { mayorista: mayoristasService, minorista: minoristasService };
+const claveDe = (g) => `${g.comercio_tipo}:${g.comercio_id}`;
+
+const MENSAJES_PEDIDO = {
+  carrito_vacio: 'No quedan productos de este comercio en tu carrito. Recargá la página.',
+  item_no_disponible: 'Algún producto ya no tiene stock suficiente. Revisá las cantidades y probá de nuevo.',
+  pedido_minimo_no_alcanzado: 'Todavía no llegás al pedido mínimo de este comercio.',
+};
+
+/**
+ * Carrito guardado en la API (FEATURE_PEDIDOS). Agrupado por comercio: cada
+ * grupo se manda como un pedido aparte, con forma de pago y entrega. La
+ * plataforma no cobra: el pago lo arreglan comprador y comercio.
+ */
+function CarritoApi() {
+  const { isAuthenticated } = useAuth();
+  const carrito = useCarrito();
+  const { grupos, unidades, total, cargando, error } = carrito;
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [comercios, setComercios] = useState({});
+  const [enviando, setEnviando] = useState(null); // grupo con el formulario abierto
+  const [ocupado, setOcupado] = useState(''); // id del ítem que se está cambiando
+  const [errores, setErrores] = useState({}); // por ítem
+  const [confirmarVaciar, setConfirmarVaciar] = useState(false);
+
+  // Siempre se recarga al entrar: precios y stock actuales
+  useEffect(() => {
+    carrito.recargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Datos del comercio que el grupo no trae (nombre, retiro, WhatsApp)
+  const claves = grupos.map(claveDe).join(',');
+  useEffect(() => {
+    let vigente = true;
+    const faltan = claves.split(',').filter((k) => k && !comercios[k]);
+    if (!faltan.length) return undefined;
+    Promise.allSettled(
+      faltan.map((k) => {
+        const [tipo, id] = k.split(':');
+        return SERVICIOS[tipo]?.getById(id);
+      })
+    ).then((res) => {
+      if (!vigente) return;
+      const nuevos = {};
+      res.forEach((r, n) => {
+        if (r.status === 'fulfilled') nuevos[faltan[n]] = r.value?.data ?? r.value;
+      });
+      setComercios((prev) => ({ ...prev, ...nuevos }));
+    });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claves]);
+
+  const accion = async (itemId, fn) => {
+    setOcupado(itemId);
+    setErrores((e) => ({ ...e, [itemId]: '' }));
+    try {
+      await fn();
+    } catch (err) {
+      setErrores((e) => ({ ...e, [itemId]: mensajeDeError(err, 'No pudimos cambiarlo.') }));
+    } finally {
+      setOcupado('');
+    }
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <TiendaLayout>
+        <div className="carrito-vacio">
+          <Icon name="cart" />
+          <h1>Tu carrito</h1>
+          <p>Ingresá a tu cuenta para armar tu carrito y mandarle tus pedidos a los comercios.</p>
+          <div className="carrito-vacio-acciones">
+            <Link to="/login" className="tienda-btn tienda-btn-primario">Ingresar</Link>
+            <Link to="/registro" className="tienda-btn tienda-btn-secundario">Crear cuenta</Link>
+          </div>
+        </div>
+      </TiendaLayout>
+    );
+  }
+
+  if (cargando && grupos.length === 0) {
+    return (
+      <TiendaLayout>
+        <p className="carrito-actualizando" role="status"><Icon name="loading" /> Cargando tu carrito…</p>
+      </TiendaLayout>
+    );
+  }
+
+  if (grupos.length === 0) {
+    return (
+      <TiendaLayout>
+        <div className="carrito-vacio">
+          <Icon name={error ? 'warning' : 'cart'} />
+          <h1>{error || 'Tu carrito está vacío'}</h1>
+          <p>
+            {error
+              ? 'Revisá tu conexión y probá de nuevo.'
+              : 'Abrí un producto y tocá “Agregar al carrito”. Lo ves desde cualquier dispositivo con tu cuenta.'}
+          </p>
+          <div className="carrito-vacio-acciones">
+            {error ? (
+              <button type="button" className="tienda-btn tienda-btn-primario" onClick={carrito.recargar}>Reintentar</button>
+            ) : (
+              <Link to="/buscar" className="tienda-btn tienda-btn-primario">Ver productos</Link>
+            )}
+            <Link to="/pedidos" className="tienda-btn tienda-btn-secundario">Mis pedidos</Link>
+          </div>
+        </div>
+      </TiendaLayout>
+    );
+  }
+
+  return (
+    <TiendaLayout>
+      <h1 className="carrito-titulo">Mi carrito</h1>
+      <div className="carrito-columnas">
+        <div className="carrito-grupos">
+          {cargando && (
+            <p className="carrito-actualizando" role="status">
+              <Icon name="loading" /> Revisando precios y stock…
+            </p>
+          )}
+
+          {grupos.map((g) => {
+            const clave = claveDe(g);
+            const datos = comercios[clave] || {};
+            const nombre = g.nombre || datos.razon_social || (g.comercio_tipo === 'mayorista' ? 'Mayorista' : 'Minorista');
+            const minimo = g.pedido_minimo || Number(datos.pedido_minimo) || 0;
+            const falta = g.alcanza_minimo ? 0 : g.falta_para_minimo;
+            const progreso = minimo > 0 ? Math.min(100, (g.subtotal / minimo) * 100) : 100;
+            const retiro = (g.retiro_en_local ?? datos.retiro_en_local) === 'y';
+            return (
+              <section key={clave} className="carrito-grupo" aria-label={`Productos de ${nombre}`}>
+                <header className="carrito-grupo-cabecera">
+                  <Link to={`/tienda/${g.comercio_tipo}/${g.comercio_id}`} className="carrito-grupo-nombre">
+                    <Icon name={g.comercio_tipo} /> {nombre}
+                  </Link>
+                  {retiro && <span className="carrito-grupo-retiro"><Icon name="local" /> Retiro en el local</span>}
+                </header>
+
+                <ul className="carrito-items">
+                  {g.items.map((i) => (
+                    <li key={i.id} className="carrito-item">
+                      <span className="carrito-item-img">
+                        {i.imagen_url ? <img src={i.imagen_url} alt="" /> : <Icon name="package" />}
+                      </span>
+                      <div className="carrito-item-datos">
+                        <span className="carrito-item-nombre">
+                          {i.nombre}
+                          {i.variante ? ` · ${i.variante}` : ''}
+                        </span>
+                        <span className="carrito-item-unitario">{formatearPrecio(i.precio)} c/u</span>
+                        {errores[i.id] && (
+                          <span className="carrito-aviso carrito-aviso-error">
+                            <Icon name="warning" /> {errores[i.id]}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="carrito-quitar"
+                          disabled={ocupado === i.id}
+                          onClick={() => accion(i.id, () => carrito.quitar(i.id))}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                      <SelectorCantidad
+                        cantidad={i.cantidad}
+                        max={Number(i.stock) || 0}
+                        nombre={i.nombre}
+                        onCambiar={(n) => n >= 1 && accion(i.id, () => carrito.cambiarCantidad(i.id, n))}
+                      />
+                      <span className="carrito-item-subtotal">{formatearPrecio(i.subtotal)}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <footer className="carrito-grupo-pie">
+                  {minimo > 0 && (
+                    <div className={`carrito-minimo ${falta ? '' : 'ok'}`}>
+                      <p>
+                        {falta ? (
+                          <>Te faltan <strong>{formatearPrecio(falta)}</strong> para el pedido mínimo de {nombre} ({formatearPrecio(minimo)}).</>
+                        ) : (
+                          <><Icon name="success" /> Llegaste al pedido mínimo de {nombre}.</>
+                        )}
+                      </p>
+                      <div className="carrito-minimo-barra" aria-hidden="true">
+                        <span style={{ width: `${progreso}%` }} />
+                      </div>
+                      {falta > 0 && (
+                        <Link to={`/tienda/${g.comercio_tipo}/${g.comercio_id}`} className="carrito-link">
+                          Ver más productos de {nombre}
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                  <div className="carrito-grupo-cierre">
+                    <p className="carrito-grupo-subtotal">
+                      Subtotal <strong>{formatearPrecio(g.subtotal)}</strong>
+                    </p>
+                    <button
+                      type="button"
+                      className="tienda-btn tienda-btn-primario carrito-copiar"
+                      onClick={() => setEnviando({ ...g, nombre, retiro })}
+                      disabled={falta > 0 || cargando}
+                      title={falta > 0 ? 'Todavía no llegás al pedido mínimo' : undefined}
+                    >
+                      <Icon name="enviar" /> Enviar pedido
+                    </button>
+                  </div>
+                </footer>
+              </section>
+            );
+          })}
+        </div>
+
+        <aside className="carrito-resumen" aria-labelledby="carrito-resumen-titulo">
+          <h2 id="carrito-resumen-titulo">Resumen</h2>
+          <p className="carrito-resumen-fila">
+            <span>Productos ({formatearNumero(unidades)} u.)</span>
+            <span>{formatearPrecio(total)}</span>
+          </p>
+          <p className="carrito-resumen-fila carrito-resumen-total">
+            <span>Total</span>
+            <strong>{formatearPrecio(total)}</strong>
+          </p>
+          <p className="carrito-resumen-nota">
+            <Icon name="note" />
+            <span>
+              Cada comercio recibe su pedido por separado. Acá no se paga: elegís cómo pagar y el comercio te
+              confirma. Seguís todo desde <Link to="/pedidos">Mis pedidos</Link>.
+            </span>
+          </p>
+          <Link to="/buscar" className="tienda-btn tienda-btn-secundario carrito-seguir">Seguir comprando</Link>
+          <button type="button" className="carrito-vaciar" onClick={() => setConfirmarVaciar(true)}>
+            Vaciar carrito
+          </button>
+        </aside>
+      </div>
+
+      {enviando && (
+        <ModalEnviarPedido
+          grupo={enviando}
+          onClose={() => setEnviando(null)}
+          onEnviado={(pedido) => {
+            setEnviando(null);
+            carrito.recargar();
+            toast.success(`Le mandamos tu pedido a ${enviando.nombre}.`);
+            if (pedido?.id) navigate(`/pedidos/${pedido.id}`);
+          }}
+        />
+      )}
+
+      {confirmarVaciar && (
+        <Modal onClose={() => setConfirmarVaciar(false)} titleId="vaciar-titulo" overlayClassName="tienda-modal-fondo" className="tienda-modal">
+          <span className="tienda-modal-icono" aria-hidden="true"><Icon name="cart" /></span>
+          <h2 id="vaciar-titulo">¿Vaciar el carrito?</h2>
+          <p>Se quitan todos los productos. No se puede deshacer.</p>
+          <div className="tienda-modal-acciones">
+            <button
+              type="button"
+              className="tienda-btn carrito-btn-peligro"
+              onClick={async () => {
+                setConfirmarVaciar(false);
+                try {
+                  await carrito.vaciar();
+                } catch (err) {
+                  toast.error(mensajeDeError(err, 'No pudimos vaciar el carrito.'));
+                }
+              }}
+            >
+              Vaciar carrito
+            </button>
+            <button type="button" className="tienda-btn tienda-btn-secundario" onClick={() => setConfirmarVaciar(false)}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
+    </TiendaLayout>
+  );
+}
+
+/** Forma de pago, entrega y nota de un pedido a un comercio. */
+function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
+  const [entrega, setEntrega] = useState(grupo.retiro ? 'retiro' : 'envio');
+  const [direccion, setDireccion] = useState('');
+  const [formaPago, setFormaPago] = useState('a_convenir');
+  const [nota, setNota] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+
+  const enviar = async (e) => {
+    e.preventDefault();
+    if (entrega === 'envio' && !direccion.trim()) {
+      setError('Escribí la dirección de entrega.');
+      return;
+    }
+    setEnviando(true);
+    setError('');
+    try {
+      const pedido = await pedidosService.crear({
+        comercio_tipo: grupo.comercio_tipo,
+        comercio_id: Number(grupo.comercio_id),
+        forma_pago: formaPago,
+        entrega,
+        direccion_entrega: entrega === 'envio' ? direccion.trim() : null,
+        nota: nota.trim() || null,
+      });
+      onEnviado(pedido);
+    } catch (err) {
+      setError(MENSAJES_PEDIDO[codigoDeError(err)] || mensajeDeError(err, 'No pudimos mandar el pedido.'));
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose} titleId="enviar-pedido-titulo" overlayClassName="tienda-modal-fondo" className="tienda-modal tienda-modal-izq">
+      <button type="button" className="tienda-modal-cerrar" onClick={onClose} aria-label="Cerrar">
+        <Icon name="close" />
+      </button>
+      <h2 id="enviar-pedido-titulo">Pedido a {grupo.nombre}</h2>
+      <p>
+        {formatearNumero(grupo.items.length)} {grupo.items.length === 1 ? 'producto' : 'productos'} ·{' '}
+        <strong>{formatearPrecio(grupo.subtotal)}</strong>
+      </p>
+      <form onSubmit={enviar} className="pedido-form">
+        <fieldset>
+          <legend>¿Cómo lo recibís?</legend>
+          {ENTREGAS.map((op) => {
+            const deshabilitada = op.valor === 'retiro' && !grupo.retiro;
+            return (
+              <label key={op.valor} className={`pedido-opcion${deshabilitada ? ' deshabilitada' : ''}`}>
+                <input
+                  type="radio"
+                  name="entrega"
+                  value={op.valor}
+                  checked={entrega === op.valor}
+                  disabled={deshabilitada}
+                  onChange={() => setEntrega(op.valor)}
+                />
+                {op.texto}
+                {deshabilitada && <small> (este comercio no tiene retiro)</small>}
+              </label>
+            );
+          })}
+        </fieldset>
+
+        {entrega === 'envio' && (
+          <div className="pedido-campo">
+            <label htmlFor="pedido-direccion">Dirección de entrega *</label>
+            <input
+              id="pedido-direccion"
+              type="text"
+              value={direccion}
+              onChange={(e) => setDireccion(e.target.value)}
+              placeholder="Calle, número, localidad"
+              maxLength={250}
+              autoComplete="street-address"
+              required
+            />
+            <small>El comercio te confirma si llega a tu zona y el costo del envío.</small>
+          </div>
+        )}
+
+        <fieldset>
+          <legend>¿Cómo pagás?</legend>
+          {FORMAS_PAGO.map((op) => (
+            <label key={op.valor} className="pedido-opcion">
+              <input
+                type="radio"
+                name="forma_pago"
+                value={op.valor}
+                checked={formaPago === op.valor}
+                onChange={() => setFormaPago(op.valor)}
+              />
+              {op.texto}
+            </label>
+          ))}
+          <small>El pago lo arreglás directamente con el comercio: Buscádetodo no cobra.</small>
+        </fieldset>
+
+        <div className="pedido-campo">
+          <label htmlFor="pedido-nota">Nota para el comercio</label>
+          <textarea
+            id="pedido-nota"
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            rows={3}
+            maxLength={500}
+            placeholder="Horario para recibir, aclaraciones…"
+          />
+        </div>
+
+        {error && <p className="zona-error" role="alert"><Icon name="warning" /> {error}</p>}
+
+        <div className="tienda-modal-acciones">
+          <button type="button" className="tienda-btn tienda-btn-secundario" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="tienda-btn tienda-btn-primario" disabled={enviando}>
+            <Icon name={enviando ? 'loading' : 'enviar'} /> {enviando ? 'Enviando…' : 'Enviar pedido'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default CarritoApi;

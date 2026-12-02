@@ -1,30 +1,29 @@
 import React, { useState } from 'react';
-import useAuth from '../../hooks/useAuth';
 import { useCatalogoComercios, useRubrosAutoload } from '../../hooks';
-import { agregarAlCarrito, cantidadEnCarrito } from '../../utils/carrito';
+import { useCarrito } from '../../context/CarritoContext';
 import { formatearNumero } from '../../utils/formato';
 import FichaProducto from './FichaProducto';
 import { urlTiendaDe } from '../Tienda/urlTienda';
 
 /**
  * Ficha de producto para quien ya tiene sesión: "Agregar al carrito" guarda
- * en el carrito del usuario y lo confirma dentro de la misma ficha (sin
- * cerrarla, por si quiere seguir mirando o sumar más).
+ * en el carrito del usuario (en la API o en el navegador, según
+ * FEATURE_PEDIDOS) y lo confirma dentro de la misma ficha.
  *
  * @param {Object}   props.producto
  * @param {string}   [props.avisoInicial]  confirmación a mostrar al abrir (p. ej. al retomar tras el login)
  * @param {Function} props.onClose
  */
 function FichaConCarrito({ producto, avisoInicial, onClose }) {
-  const { user } = useAuth();
   const { nombreDe } = useCatalogoComercios();
   const { rubros } = useRubrosAutoload(50, 0);
-  const [enCarrito, setEnCarrito] = useState(() => cantidadEnCarrito(user?.id, producto.id));
+  const { agregar: agregarAlCarrito, cantidadDe } = useCarrito();
   const [aviso, setAviso] = useState(avisoInicial || '');
 
-  const agregar = (cantidad) => {
-    const total = agregarAlCarrito(user?.id, producto, cantidad);
-    setEnCarrito(total);
+  // Si falla, la ficha muestra el error (stock, variante, email sin verificar)
+  const agregar = async (cantidad, varianteId) => {
+    setAviso('');
+    await agregarAlCarrito(producto, cantidad, varianteId);
     setAviso(`Sumaste ${formatearNumero(cantidad)} al carrito.`);
   };
 
@@ -36,7 +35,7 @@ function FichaConCarrito({ producto, avisoInicial, onClose }) {
       comercio={nombreDe(producto)}
       comercioUrl={urlTiendaDe(producto)}
       rubro={rubro}
-      enCarrito={enCarrito}
+      enCarrito={cantidadDe(producto.id)}
       aviso={aviso}
       onAgregar={agregar}
       onClose={onClose}

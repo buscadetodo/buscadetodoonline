@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FEATURE_PRODUCTOS } from '../../config/features';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_PEDIDOS, FEATURE_PRODUCTOS } from '../../config/features';
 import { useAuth, useCatalogoComercios } from '../../hooks';
 import productosService from '../../services/productosService';
 import usersService from '../../services/usersService';
@@ -88,6 +88,18 @@ function CompradorHome() {
             <span className="action-icon"><Icon name="cart" /></span>
             <span className="action-title">Mi carrito</span>
           </Link>
+          {FEATURE_PEDIDOS && (
+            <Link to="/pedidos" className="action-card" style={{ '--color': 'var(--color-primario)' }}>
+              <span className="action-icon"><Icon name="receipt" /></span>
+              <span className="action-title">Mis pedidos</span>
+            </Link>
+          )}
+          {FEATURE_CONTACTO_UBICACION && (
+            <Link to="/fletes" className="action-card" style={{ '--color': '#0f766e' }}>
+              <span className="action-icon"><Icon name="transportista" /></span>
+              <span className="action-title">Buscar un flete</span>
+            </Link>
+          )}
           <Link to="/mayoristas" className="action-card" style={{ '--color': 'var(--color-primario-hover)' }}>
             <span className="action-icon"><Icon name="mayorista" /></span>
             <span className="action-title">Ver mayoristas</span>

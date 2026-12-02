@@ -8,7 +8,7 @@ import httpClient from '../api/httpClient';
  *   POST /resenas/                  { pedido_id | solicitud_flete_id, puntaje 1-5, texto ≤500 }
  *   GET  /resenas/?mayorista_id= | minorista_id= | transportista_id=   (pública, un filtro)
  *        → [{ id, ..., puntaje, texto, creado, autor_nombre }]
- *   PUT  /resenas/{id}/ocultar      admin; body opcional { oculta: false } para volver a mostrarla
+ *   PUT  /resenas/{id}/ocultar      admin; { oculta: true | false } → { id, oculta: 'y' | 'n' }
  *
  * Denuncias:
  *   POST /denuncias/  { tipo: resena|mayorista|minorista|transportista|producto, id, motivo }
@@ -39,7 +39,7 @@ const resenasService = {
   },
 
   ocultar: async (id, oculta = true) => {
-    const response = await httpClient.put(`/resenas/${id}/ocultar`, oculta ? {} : { oculta: false });
+    const response = await httpClient.put(`/resenas/${id}/ocultar`, { oculta });
     return response.data;
   },
 

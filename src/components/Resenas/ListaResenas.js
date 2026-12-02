@@ -11,6 +11,7 @@ import { formatearFechaCorta } from '../../utils/fechas';
 import './Resenas.css';
 
 const POR_PAGINA = 10;
+const estaOculta = (r) => r.oculta === 'y' || r.oculta === true;
 
 /**
  * Reseñas públicas de un comercio o fletero. Se dejan desde el pedido o el
@@ -55,9 +56,10 @@ function ListaResenas({ tipo, id, titulo = 'Reseñas', tituloId, promedio, canti
 
   const ocultar = async (r) => {
     try {
-      await resenasService.ocultar(r.id, !r.oculta);
-      setResenas((prev) => prev.map((x) => (x.id === r.id ? { ...x, oculta: !r.oculta } : x)));
-      toast.success(r.oculta ? 'La reseña se volvió a mostrar.' : 'Reseña oculta.');
+      const ocultar = !estaOculta(r);
+      await resenasService.ocultar(r.id, ocultar);
+      setResenas((prev) => prev.map((x) => (x.id === r.id ? { ...x, oculta: ocultar ? 'y' : 'n' } : x)));
+      toast.success(ocultar ? 'Reseña oculta.' : 'La reseña se volvió a mostrar.');
     } catch (err) {
       toast.error(mensajeDeError(err, 'No pudimos cambiar la reseña.'));
     }
@@ -79,7 +81,7 @@ function ListaResenas({ tipo, id, titulo = 'Reseñas', tituloId, promedio, canti
 
       <ul className="resenas-lista">
         {resenas.map((r) => (
-          <li key={r.id} className={`resena${r.oculta ? ' resena-oculta' : ''}`}>
+          <li key={r.id} className={`resena${estaOculta(r) ? ' resena-oculta' : ''}`}>
             <div className="resena-cabecera">
               <span>
                 <strong>{r.autor_nombre || 'Cliente'}</strong>
@@ -96,7 +98,7 @@ function ListaResenas({ tipo, id, titulo = 'Reseñas', tituloId, promedio, canti
               )}
               {admin && (
                 <button type="button" className="link-suave" onClick={() => ocultar(r)}>
-                  <Icon name="view" /> {r.oculta ? 'Mostrar' : 'Ocultar'}
+                  <Icon name="view" /> {estaOculta(r) ? 'Mostrar' : 'Ocultar'}
                 </button>
               )}
             </div>

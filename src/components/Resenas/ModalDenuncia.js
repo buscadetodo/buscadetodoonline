@@ -4,6 +4,7 @@ import Icon from '../Icon/Icon';
 import { useToast } from '../Toast/Toast';
 import resenasService from '../../services/resenasService';
 import mensajeDeError, { codigoDeError, segundosDeEspera, textoEspera } from '../../api/mensajeDeError';
+import './Resenas.css';
 import useAuth from '../../hooks/useAuth';
 import { Link } from 'react-router-dom';
 
