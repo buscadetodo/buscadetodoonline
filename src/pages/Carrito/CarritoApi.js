@@ -25,6 +25,23 @@ const MENSAJES_PEDIDO = {
 };
 
 /**
+ * Cantidad nueva respetando mínimo y múltiplo del producto, o null si no se
+ * puede (bajar del mínimo). Los botones − / + mueven de a un múltiplo; lo que
+ * se escribe a mano se redondea al múltiplo más cercano.
+ */
+function ajustarCantidad(item, n) {
+  const { cantidad, multiplo, cantidad_minima: minimo } = item;
+  let v = n;
+  if (multiplo > 1) {
+    if (n === cantidad + 1) v = cantidad + multiplo;
+    else if (n === cantidad - 1) v = cantidad - multiplo;
+    else v = Math.max(multiplo, Math.round(n / multiplo) * multiplo);
+  }
+  if (v < minimo || v < 1 || v === cantidad) return null;
+  return v;
+}
+
+/**
  * Carrito guardado en la API (FEATURE_PEDIDOS). Agrupado por comercio: cada
  * grupo se manda como un pedido aparte, con forma de pago y entrega. La
  * plataforma no cobra: el pago lo arreglan comprador y comercio.
@@ -151,6 +168,7 @@ function CarritoApi() {
             const falta = g.alcanza_minimo ? 0 : g.falta_para_minimo;
             const progreso = minimo > 0 ? Math.min(100, (g.subtotal / minimo) * 100) : 100;
             const retiro = (g.retiro_en_local ?? datos.retiro_en_local) === 'y';
+            const hayNoDisponibles = g.items.some((i) => !i.disponible);
             return (
               <section key={clave} className="carrito-grupo" aria-label={`Productos de ${nombre}`}>
                 <header className="carrito-grupo-cabecera">
@@ -162,7 +180,7 @@ function CarritoApi() {
 
                 <ul className="carrito-items">
                   {g.items.map((i) => (
-                    <li key={i.id} className="carrito-item">
+                    <li key={i.id} className={`carrito-item${i.disponible ? '' : ' carrito-item-no-disponible'}`}>
                       <span className="carrito-item-img">
                         {i.imagen_url ? <img src={i.imagen_url} alt="" /> : <Icon name="package" />}
                       </span>
@@ -171,7 +189,16 @@ function CarritoApi() {
                           {i.nombre}
                           {i.variante ? ` · ${i.variante}` : ''}
                         </span>
-                        <span className="carrito-item-unitario">{formatearPrecio(i.precio)} c/u</span>
+                        <span className="carrito-item-unitario">
+                          {formatearPrecio(i.precio)} {i.unidad_venta ? `por ${i.unidad_venta}` : 'c/u'}
+                          {i.multiplo > 1 && ` · de a ${formatearNumero(i.multiplo)}`}
+                          {i.cantidad_minima > 1 && ` · mínimo ${formatearNumero(i.cantidad_minima)}`}
+                        </span>
+                        {!i.disponible && (
+                          <span className="carrito-aviso carrito-aviso-error">
+                            <Icon name="warning" /> Ya no está disponible o no hay stock. Sacalo para mandar el pedido.
+                          </span>
+                        )}
                         {errores[i.id] && (
                           <span className="carrito-aviso carrito-aviso-error">
                             <Icon name="warning" /> {errores[i.id]}
@@ -186,13 +213,22 @@ function CarritoApi() {
                           Eliminar
                         </button>
                       </div>
-                      <SelectorCantidad
-                        cantidad={i.cantidad}
-                        max={Number(i.stock) || 0}
-                        nombre={i.nombre}
-                        onCambiar={(n) => n >= 1 && accion(i.id, () => carrito.cambiarCantidad(i.id, n))}
-                      />
-                      <span className="carrito-item-subtotal">{formatearPrecio(i.subtotal)}</span>
+                      {i.disponible ? (
+                        <>
+                          <SelectorCantidad
+                            cantidad={i.cantidad}
+                            max={Number(i.stock) || 0}
+                            nombre={i.nombre}
+                            onCambiar={(n) => {
+                              const v = ajustarCantidad(i, n);
+                              if (v) accion(i.id, () => carrito.cambiarCantidad(i.id, v));
+                            }}
+                          />
+                          <span className="carrito-item-subtotal">{formatearPrecio(i.subtotal)}</span>
+                        </>
+                      ) : (
+                        <span className="carrito-item-subtotal carrito-item-fuera">No disponible</span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -225,8 +261,14 @@ function CarritoApi() {
                       type="button"
                       className="tienda-btn tienda-btn-primario carrito-copiar"
                       onClick={() => setEnviando({ ...g, nombre, retiro })}
-                      disabled={falta > 0 || cargando}
-                      title={falta > 0 ? 'Todavía no llegás al pedido mínimo' : undefined}
+                      disabled={falta > 0 || cargando || hayNoDisponibles}
+                      title={
+                        falta > 0
+                          ? 'Todavía no llegás al pedido mínimo'
+                          : hayNoDisponibles
+                            ? 'Sacá los productos que ya no están disponibles'
+                            : undefined
+                      }
                     >
                       <Icon name="enviar" /> Enviar pedido
                     </button>

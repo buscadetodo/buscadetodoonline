@@ -182,7 +182,14 @@ function FichaProducto({
           </p>
         )}
         <h2 id={titulo} className="ficha-nombre">{producto.nombre}</h2>
-        <p className="ficha-precio">{formatearPrecio(precio)}</p>
+        {(datos.marca || datos.modelo) && (
+          <p className="ficha-minimo">{[datos.marca, datos.modelo].filter(Boolean).join(' · ')}</p>
+        )}
+        <p className="ficha-precio">
+          {!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? 'Desde ' : ''}
+          {formatearPrecio(!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? datos.precio_desde : precio)}
+          {datos.unidad_venta && <small className="ficha-unidad"> por {datos.unidad_venta}</small>}
+        </p>
         {Array.isArray(tramos) && tramos.length > 0 && (
           <ul className="ficha-tramos" aria-label="Precio por cantidad">
             {tramos.map((t) => (
