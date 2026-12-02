@@ -15,6 +15,10 @@ import httpClient from '../api/httpClient';
  *
  * Estados: pedida → aceptada | rechazada | cancelada; aceptada → realizada | cancelada.
  * Una abierta no se rechaza: la acepta un fletero y queda asignado.
+ *
+ * Devolución 02/12: listado y detalle traen transportista_nombre / transportista_apellido
+ * (null sin fletero) y resena_id. Un segundo flete activo para el mismo pedido_id → 409
+ * flete_en_curso. pedido_id lo puede mandar el comprador o el comercio del pedido.
  */
 export const ESTADOS_FLETE = {
   pedida: { texto: 'Pedida', descripcion: 'Esperando que un fletero la acepte', clase: 'pendiente' },
@@ -23,6 +27,10 @@ export const ESTADOS_FLETE = {
   rechazada: { texto: 'Rechazada', descripcion: 'El fletero no la puede tomar', clase: 'mal' },
   cancelada: { texto: 'Cancelada', descripcion: 'La canceló quien la pidió', clase: 'mal' },
 };
+
+/** Nombre de la persona del fletero asignado (vacío si todavía no hay). */
+export const nombreFleteroAsignado = (s = {}) =>
+  [s.transportista_nombre, s.transportista_apellido].filter(Boolean).join(' ').trim();
 
 const lista = (resp) => {
   const d = resp?.data ?? resp;

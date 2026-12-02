@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import solicitudesFleteService, { ESTADOS_FLETE } from '../../services/solicitudesFleteService';
+import solicitudesFleteService, { ESTADOS_FLETE, nombreFleteroAsignado } from '../../services/solicitudesFleteService';
 import useMiFletero from '../../hooks/useMiFletero';
 import Icon from '../../components/Icon/Icon';
 import mensajeDeError from '../../api/mensajeDeError';
@@ -127,6 +127,7 @@ function SolicitudesList() {
                   {s.refrigerado === 'y' ? ' · Refrigerado' : ''}
                   {s.fecha ? ` · Para el ${formatearFechaCorta(s.fecha)}` : ''}
                   {abierta && s.estado === 'pedida' ? ' · Abierta a todos' : ''}
+                  {como === 'solicitante' && nombreFleteroAsignado(s) ? ` · Fletero: ${nombreFleteroAsignado(s)}` : ''}
                   {s.creado ? ` · ${formatearFechaHora(s.creado)}` : ''}
                 </span>
               </Link>

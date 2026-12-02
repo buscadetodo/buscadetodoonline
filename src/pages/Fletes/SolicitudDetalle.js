@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import solicitudesFleteService, { ESTADOS_FLETE } from '../../services/solicitudesFleteService';
+import solicitudesFleteService, { nombreFleteroAsignado, ESTADOS_FLETE } from '../../services/solicitudesFleteService';
 import transportistasService from '../../services/transportistasService';
 import ubicacionService from '../../services/ubicacionService';
 import useMiFletero from '../../hooks/useMiFletero';
@@ -219,12 +219,12 @@ function SolicitudDetalle() {
         <div className="op-columna">
           <section className="op-tarjeta" aria-labelledby="flete-fletero">
             <h2 id="flete-fletero">Fletero</h2>
-            {transportista ? (
+            {transportista || nombreFleteroAsignado(s) ? (
               <p style={{ margin: 0 }}>
-                <strong>{nombreFletero(transportista)}</strong>
+                <strong>{nombreFleteroAsignado(s) || nombreFletero(transportista)}</strong>
                 <br />
-                {transportista.tipo_vehiculo}
-                {transportista.capacidad_carga ? ` · ${transportista.capacidad_carga}` : ''}
+                {transportista?.tipo_vehiculo}
+                {transportista?.capacidad_carga ? ` · ${transportista.capacidad_carga}` : ''}
               </p>
             ) : (
               <p className="op-ayuda" style={{ margin: 0 }}>
@@ -271,7 +271,7 @@ function SolicitudDetalle() {
       {resenar && (
         <ModalResena
           solicitudFleteId={s.id}
-          nombre={transportista ? nombreFletero(transportista) : 'el fletero'}
+          nombre={nombreFleteroAsignado(s) || (transportista ? nombreFletero(transportista) : 'el fletero')}
           onClose={() => setResenar(false)}
           onListo={(yaEstaba) => {
             setResenar(false);

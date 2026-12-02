@@ -30,9 +30,10 @@ import './FichaProducto.css';
  *
  * R-005: con FEATURE_PEDIDOS o FEATURE_IMAGENES se pide el detalle del
  * producto (GET /productos/{id}) para tener la galería (`imagenes`) y las
- * variantes. La colección no documenta los campos de las variantes ni de los
- * tramos de precio: se leen con nombres tolerantes (`variantes[].nombre`,
- * `precio`, `stock`, `cantidad_minima`, `multiplo`).
+ * variantes. Devolución 02/12: `variantes[]` = { id, tipo, nombre, sku, stock,
+ * precio (null = el del producto), imagen_url, activo 'y'|'n' }; los tramos van
+ * en `precios[]` = { desde_cantidad, precio } y cuentan la suma de todas las
+ * variantes.
  * @param {Function} props.onClose
  */
 function FichaProducto({
@@ -66,14 +67,18 @@ function FichaProducto({
   }, [producto.id]);
 
   const datos = detalle?.id ? { ...producto, ...detalle } : producto;
-  const variantes = FEATURE_PEDIDOS && Array.isArray(datos.variantes) ? datos.variantes : [];
+  const variantes =
+    FEATURE_PEDIDOS && Array.isArray(datos.variantes)
+      ? datos.variantes.filter((v) => v && v.activo !== 'n' && v.activo !== false)
+      : [];
+  const tipoVariante = variantes.find((v) => v.tipo)?.tipo || '';
   const variante = variantes.find((v) => String(v.id) === String(varianteId)) || null;
   const imagenes = Array.isArray(datos.imagenes)
     ? datos.imagenes.map((i) => (typeof i === 'string' ? i : i?.url)).filter(Boolean)
     : [];
   if (datos.imagen_url && !imagenes.includes(datos.imagen_url)) imagenes.unshift(datos.imagen_url);
-  const imagen = imagenes[Math.min(imagenActiva, imagenes.length - 1)] || '';
-  const tramos = datos.precios_por_cantidad || datos.tramos;
+  const imagen = variante?.imagen_url || imagenes[Math.min(imagenActiva, imagenes.length - 1)] || '';
+  const tramos = [datos.precios, datos.precios_por_cantidad, datos.tramos].find((t) => Array.isArray(t) && t.length > 0);
 
   const stock = Number(variante?.stock ?? datos.stock) || 0;
   // Con variantes, la API controla el stock de cada una (y suma el carrito): acá no se descuenta
@@ -193,8 +198,8 @@ function FichaProducto({
         {Array.isArray(tramos) && tramos.length > 0 && (
           <ul className="ficha-tramos" aria-label="Precio por cantidad">
             {tramos.map((t) => (
-              <li key={String(t.desde ?? t.cantidad_desde)}>
-                Desde {formatearNumero(t.desde ?? t.cantidad_desde)} u.: <strong>{formatearPrecio(t.precio)}</strong>
+              <li key={String(t.desde_cantidad ?? t.desde ?? t.cantidad_desde)}>
+                Desde {formatearNumero(t.desde_cantidad ?? t.desde ?? t.cantidad_desde)} u.: <strong>{formatearPrecio(t.precio)}</strong>
               </li>
             ))}
           </ul>
@@ -215,7 +220,9 @@ function FichaProducto({
         <form className="ficha-compra" onSubmit={agregar}>
           {variantes.length > 0 && (
             <div className="ficha-variante">
-              <label htmlFor={`ficha-variante-${producto.id}`}>Opción</label>
+              <label htmlFor={`ficha-variante-${producto.id}`}>
+                {tipoVariante ? tipoVariante.charAt(0).toUpperCase() + tipoVariante.slice(1) : 'Opción'}
+              </label>
               <select
                 id={`ficha-variante-${producto.id}`}
                 value={varianteId}
