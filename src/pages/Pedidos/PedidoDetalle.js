@@ -267,7 +267,8 @@ function PedidoDetalle() {
                     <Icon name="star" /> Dejar reseña
                   </button>
                 )}
-                {FEATURE_FLETES && !cerrado && pedido.estado === 'confirmado' && (
+                {/* La API solo deja asociar el pedido al comprador (pedido_invalido si es el comercio, 02/12) */}
+                {FEATURE_FLETES && !esComercio && !cerrado && pedido.estado === 'confirmado' && (
                   <Link to={`/solicitudes-flete/nueva?pedido=${pedido.id}`} className="tienda-btn tienda-btn-secundario">
                     <Icon name="flete" /> Pedir un flete
                   </Link>
