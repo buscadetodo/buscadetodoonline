@@ -21,6 +21,7 @@ const MENSAJES = {
   transportista_propio: 'No podés pedirte un flete a vos mismo.',
   zona_no_cubierta: 'Ese fletero no trabaja en el origen o en el destino. Probá con otro o publicala para todos.',
   pedido_invalido: 'El pedido elegido no es tuyo o ya no existe.',
+  flete_en_curso: 'Este pedido ya tiene un flete pedido o aceptado. Si no te sirve, cancelalo antes de pedir otro.',
 };
 
 const SERVICIOS = { mayorista: mayoristasService, minorista: minoristasService };
