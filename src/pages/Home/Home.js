@@ -4,7 +4,9 @@ import useAuth from '../../hooks/useAuth';
 import { usePerfilActivo } from '../../context/PerfilContext';
 import { useCatalogoComercios } from '../../hooks';
 import productosService from '../../services/productosService';
-import { FEATURE_PRODUCTOS } from '../../config/features';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_PRODUCTOS } from '../../config/features';
+import useZonaVisitante from '../../hooks/useZonaVisitante';
+import { leerUbicacion } from '../../utils/ubicacion';
 import Icon from '../../components/Icon/Icon';
 import TiendaLayout from '../../components/Tienda/TiendaLayout';
 import TarjetaProducto, { TarjetaProductoEsqueleto } from '../../components/Tienda/TarjetaProducto';
@@ -16,25 +18,32 @@ import { useBanners } from '../../hooks/useBanners';
 import './Home.css';
 
 // Primera página del catálogo: se guarda en el navegador para mostrarla al
-// instante en la próxima visita y se actualiza por detrás.
+// instante en la próxima visita y se actualiza por detrás. Se guarda junto con
+// el partido elegido: si el visitante cambia de zona, no se usa.
 const CANTIDAD = 12;
 const CLAVE_CATALOGO = 'buscadetodo-catalogo-publico';
 const VIGENCIA_CATALOGO_MS = 24 * 60 * 60 * 1000; // un día
+
+/** Partido por el que se filtra la home ('' = todo el país). */
+const partidoDe = (zona) => (FEATURE_CONTACTO_UBICACION && zona?.partido_id ? String(zona.partido_id) : '');
 
 function leerCatalogoGuardado() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE_CATALOGO));
     if (!guardado || !Array.isArray(guardado.productos) || guardado.productos.length === 0) return null;
     if (Date.now() - guardado.guardado > VIGENCIA_CATALOGO_MS) return null;
-    return guardado.productos;
+    if ((guardado.partido || '') !== partidoDe(leerUbicacion())) return null;
+    return { productos: guardado.productos, todasLasZonas: Boolean(guardado.todasLasZonas) };
   } catch {
     return null;
   }
 }
 
-function guardarCatalogo(productos) {
+function guardarCatalogo(productos, partido, todasLasZonas) {
   try {
-    if (productos?.length) localStorage.setItem(CLAVE_CATALOGO, JSON.stringify({ productos, guardado: Date.now() }));
+    if (productos?.length) {
+      localStorage.setItem(CLAVE_CATALOGO, JSON.stringify({ productos, partido, todasLasZonas, guardado: Date.now() }));
+    }
     else localStorage.removeItem(CLAVE_CATALOGO);
   } catch {
     // sin almacenamiento: no pasa nada
@@ -89,8 +98,13 @@ function Home() {
   const { nombreDe } = useCatalogoComercios();
   const { banners, cargando: cargandoBanners } = useBanners();
 
+  // Zona del visitante (R-005): la home muestra lo que llega a su partido, igual
+  // que /buscar. Si en su zona no hay nada, se muestra todo el país con un aviso.
+  const zona = useZonaVisitante();
+  const partido = partidoDe(zona);
   const [guardados] = useState(leerCatalogoGuardado);
-  const [productos, setProductos] = useState(guardados || []);
+  const [productos, setProductos] = useState(guardados?.productos || []);
+  const [todasLasZonas, setTodasLasZonas] = useState(Boolean(guardados?.todasLasZonas));
   const [cargando, setCargando] = useState(!guardados);
   const [disponible, setDisponible] = useState(true);
   const [abierto, setAbierto] = useState(null);
@@ -98,7 +112,17 @@ function Home() {
   useEffect(() => {
     if (isAuthenticated || !FEATURE_PRODUCTOS) return undefined;
     let vigente = true;
-    const pedir = () => productosService.getAll({ limit: CANTIDAD });
+    const zonaActual = leerUbicacion();
+    const pedirTodo = () => productosService.getAll({ limit: CANTIDAD }).then((r) => ({ resp: r, todas: true }));
+    const pedir = () =>
+      partido
+        ? productosService
+            .getAll({ limit: CANTIDAD, provincia_id: zonaActual?.provincia_id, partido_id: partido })
+            .then((r) => {
+              const lista = r?.data ?? r;
+              return Array.isArray(lista) && lista.length > 0 ? { resp: r, todas: false } : pedirTodo();
+            })
+        : pedirTodo();
     pedir()
       // un corte momentáneo no debe ocultar el catálogo: se reintenta una vez
       .catch((err) => {
@@ -106,12 +130,13 @@ function Home() {
         if (estado === 401 || estado === 403) throw err;
         return new Promise((r) => setTimeout(r, 1500)).then(pedir);
       })
-      .then((resp) => {
+      .then(({ resp, todas }) => {
         if (!vigente) return;
         const lista = resp?.data ?? resp;
         const datos = Array.isArray(lista) ? lista.slice(0, CANTIDAD) : [];
         setProductos(datos);
-        guardarCatalogo(datos);
+        setTodasLasZonas(Boolean(partido) && todas);
+        guardarCatalogo(datos, partido, Boolean(partido) && todas);
       })
       .catch(() => {
         if (!vigente) return;
@@ -122,7 +147,7 @@ function Home() {
     return () => {
       vigente = false;
     };
-  }, [isAuthenticated, guardados]);
+  }, [isAuthenticated, guardados, partido]);
 
   if (isAuthenticated) {
     if (cargandoPerfiles) {
@@ -170,9 +195,16 @@ function Home() {
       {FEATURE_PRODUCTOS && disponible && (
         <section className="home-seccion home-seccion-blanca" aria-labelledby="home-productos-titulo">
           <div className="home-seccion-cabecera">
-            <h2 id="home-productos-titulo" className="home-seccion-titulo">Últimos productos publicados</h2>
-            <Link to="/buscar" className="home-ver-todos">Ver todos</Link>
+            <h2 id="home-productos-titulo" className="home-seccion-titulo">
+              {partido && !todasLasZonas ? `Productos que llegan a ${zona.texto}` : 'Últimos productos publicados'}
+            </h2>
+            <Link to={todasLasZonas ? '/buscar?zona=todas' : '/buscar'} className="home-ver-todos">Ver todos</Link>
           </div>
+          {partido && todasLasZonas && !cargando && productos.length > 0 && (
+            <p className="home-aviso-zona">
+              <Icon name="location" /> Todavía no hay comercios que lleguen a <strong>{zona.texto}</strong>. Te mostramos los de todas las zonas.
+            </p>
+          )}
           {cargando ? (
             <div className="grilla-productos" aria-busy="true" aria-label="Cargando productos">
               {Array.from({ length: 6 }, (_, i) => <TarjetaProductoEsqueleto key={i} />)}
