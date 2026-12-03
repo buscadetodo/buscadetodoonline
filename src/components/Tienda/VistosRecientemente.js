@@ -7,7 +7,7 @@ import TarjetaProducto from './TarjetaProducto';
 import './VistosRecientemente.css';
 
 /**
- * Fila "Vistos recientemente": los últimos productos que abrió la persona en
+ * Fila "Lo último que miraste" (antes "Vistos recientemente"): los últimos productos que abrió la persona en
  * este navegador (ver utils/vistos), para retomar lo que estaba comparando.
  * Se desliza de costado para no empujar el resto de la página.
  *
@@ -60,7 +60,7 @@ function VistosRecientemente({ onAbrir, className = '', claseTitulo = '' }) {
   return (
     <section className={`vistos ${className}`} aria-labelledby="vistos-titulo">
       <div className="vistos-cabecera">
-        <h2 id="vistos-titulo" className={claseTitulo}>Vistos recientemente</h2>
+        <h2 id="vistos-titulo" className={claseTitulo}>Lo último que miraste</h2>
         <button type="button" className="vistos-borrar" onClick={borrarVistos}>
           Borrar historial
         </button>

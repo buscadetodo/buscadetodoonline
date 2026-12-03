@@ -315,3 +315,13 @@
     padding: 1.4rem 1.1rem;
   }
 }
+
+/* Aviso cuando en la zona del visitante no hay productos */
+.home-aviso-zona {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  color: var(--color-texto-suave, #6b7280);
+  font-size: 0.9rem;
+}

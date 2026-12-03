@@ -189,7 +189,9 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
         </aside>
 
         <section className="buscar-resultados" aria-label="Resultados">
-          {comercioFijo && <BuscadorInterno q={q} onBuscar={(texto) => cambiar({ q: texto })} />}
+          {/* Buscar en la tienda busca en toda la tienda: si quedaba un rubro elegido,
+              el comprador podía creer que el comercio no tenía el producto */}
+          {comercioFijo && <BuscadorInterno q={q} onBuscar={(texto) => cambiar({ q: texto, rubro: texto ? null : rubro })} />}
 
           <div className="buscar-barra">
             <div className="buscar-encabezado-movil">
@@ -258,7 +260,15 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
           ) : visibles.length === 0 ? (
             <div className="buscar-vacio">
               <Icon name="search" />
-              <h2>No encontramos productos{q ? ` para “${q}”` : ''}</h2>
+              <h2>
+                No encontramos productos{q ? ` para “${q}”` : ''}
+                {rubro ? ` en ${nombreRubro(rubro) || 'este rubro'}` : ''}
+              </h2>
+              {q && rubro && (
+                <button type="button" className="tienda-btn tienda-btn-primario" onClick={() => cambiar({ rubro: null })}>
+                  Buscar “{q}” en {comercioFijo ? 'toda la tienda' : 'todos los rubros'}
+                </button>
+              )}
               <ul>
                 <li>Revisá cómo está escrita la palabra.</li>
                 <li>Probá con algo más general (por ejemplo, “gaseosa” en lugar de una marca).</li>
