@@ -68,8 +68,8 @@ export const textoEspera = (segundos) => {
  */
 const DATOS_UNICOS = [
   { campo: 'email', patron: /e-?mail|correo/i, texto: 'Ya hay una cuenta registrada con ese email.' },
-  { campo: 'dni', patron: /dni|documento/i, texto: 'Ya hay una cuenta registrada con ese DNI.' },
-  { campo: 'cuit', patron: /cuit/i, texto: 'Ya hay un comercio registrado con ese CUIT.' },
+  { campo: 'dni', patron: /\bdni\b|documento/i, texto: 'Ya hay una cuenta registrada con ese DNI.' },
+  { campo: 'cuit', patron: /\bcuit\b/i, texto: 'Ya hay un comercio registrado con ese CUIT.' },
 ];
 const PATRON_REPETIDO = /exist|registrad|en uso|already|duplicad|duplicate|unique|taken/i;
 const PATRON_NO_EXISTE = /no exist|not exist|inexistente|no encontrad|not found/i;
