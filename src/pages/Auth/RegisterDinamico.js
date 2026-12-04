@@ -24,24 +24,7 @@ import diasService from '../../services/diasService';
 import horariosService from '../../services/horariosService';
 import { PERFIL } from '../../config/roles';
 import './RegisterMejorado.css';
-
-/**
- * Extrae un mensaje legible de un error de la API.
- * FastAPI devuelve `detail` (string o array de validación), no `message`.
- */
-const mensajeDeError = (error, fallback) => {
-  const data = error.response?.data;
-  if (!data) return error.message || fallback;
-
-  if (Array.isArray(data.detail) && data.detail.length > 0) {
-    const primero = data.detail[0];
-    const campo = Array.isArray(primero.loc) ? primero.loc[primero.loc.length - 1] : null;
-    const msg = primero.msg?.replace(/^Value error,\s*/, '') || 'dato inválido';
-    return campo ? `${campo}: ${msg}` : msg;
-  }
-
-  return data.error || data.detail || data.message || fallback;
-};
+import mensajeDeError from '../../api/mensajeDeError';
 
 function RegisterMejorado() {
   const { tipo } = useParams();
@@ -291,7 +274,7 @@ function RegisterMejorado() {
 
     } catch (error) {
       console.error('Error en registro:', error);
-      toast.error(mensajeDeError(error, 'Error al crear la cuenta'));
+      toast.error(mensajeDeError(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
     } finally {
       setLoading(false);
     }

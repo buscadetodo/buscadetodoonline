@@ -6,6 +6,7 @@ import Logo, { LogoIcono } from '../../components/Marca/Logo';
 import { esEmailValido, tieneCaracteresHtml, TEXTO_SIN_HTML_AYUDA } from '../../utils/validaciones';
 import { useAuth } from '../../hooks';
 import authService from '../../services/authService';
+import mensajeDeError, { datoRepetido } from '../../api/mensajeDeError';
 import './AuthMejorado.css';
 import './RegisterMejorado.css';
 
@@ -18,6 +19,8 @@ function RegisterUniversal() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registerError, setRegisterError] = useState('');
+  // 'email' o 'dni' cuando la API dice que ya hay una cuenta con ese dato
+  const [repetido, setRepetido] = useState('');
 
   const [formData, setFormData] = useState({
     nombre: '',
@@ -32,6 +35,7 @@ function RegisterUniversal() {
     setFormData({ ...formData, [field]: value });
     setErrors({ ...errors, [field]: '' });
     setRegisterError('');
+    setRepetido('');
   };
 
   const validateForm = () => {
@@ -91,6 +95,7 @@ function RegisterUniversal() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setRegisterError('');
+    setRepetido('');
 
     if (!validateForm()) {
       return;
@@ -127,12 +132,15 @@ function RegisterUniversal() {
 
     } catch (error) {
       console.error('Error en registro:', error);
-      const mensaje = error.response?.data?.message || 
-                     error.response?.data?.detail || 
-                     error.message ||
-                     'Error al crear la cuenta. Por favor, intentá nuevamente.';
-      setRegisterError(mensaje);
-      toast.error(mensaje);
+      const dato = datoRepetido(error);
+      if (dato && (dato.campo === 'email' || dato.campo === 'dni')) {
+        // Se marca el campo y el banner ofrece ingresar o recuperar la contraseña
+        setRepetido(dato.campo);
+        setErrors((e) => ({ ...e, [dato.campo]: dato.texto }));
+        setRegisterError(dato.texto);
+      } else {
+        setRegisterError(mensajeDeError(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -166,9 +174,15 @@ function RegisterUniversal() {
             {registerError && (
               <div className="login-error-banner" style={{ display: 'flex' }}>
                 <span className="error-icon"><Icon name="warning" /></span>
-                <div className="error-content">
-                  <strong>Error al crear la cuenta</strong>
+                <div className="error-content" role="alert">
+                  <strong>{repetido ? 'Ese dato ya está registrado' : 'No pudimos crear la cuenta'}</strong>
                   <p>{registerError}</p>
+                  {repetido && (
+                    <p>
+                      Si es tuya, <Link to="/login">iniciá sesión</Link> o{' '}
+                      <Link to="/olvide-contrasena">recuperá tu contraseña</Link>.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

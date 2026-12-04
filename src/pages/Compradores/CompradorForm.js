@@ -7,6 +7,7 @@ import Icon from '../../components/Icon/Icon';
 import { errorTextoConHtml } from '../../utils/validaciones';
 import '../Mayoristas/Mayoristas.css';
 import '../Forms/Forms.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function CompradorForm() {
   const { id } = useParams();
@@ -74,9 +75,7 @@ function CompradorForm() {
 
       navigate('/compradores');
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 
-                         err.response?.data?.detail || 
-                         'Error al guardar el comprador';
+      const errorMessage = mensajeDeError(err, 'No se pudo guardar el comprador. Probá de nuevo.');
       setError(errorMessage);
     } finally {
       setLoading(false);
