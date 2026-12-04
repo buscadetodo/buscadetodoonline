@@ -38,7 +38,7 @@ function CompradorForm() {
       const response = await compradoresService.getById(id);
       setFormData(response.data);
     } catch (err) {
-      setError('Error al cargar datos del comprador');
+      setError(mensajeDeError(err, 'No se pudieron cargar los datos del comprador.'));
     } finally {
       setLoading(false);
     }

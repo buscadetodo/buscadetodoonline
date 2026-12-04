@@ -130,7 +130,7 @@ function ComercioForm({ tipo }) {
           if (z) setZonas(lista(z).map((x) => ({ partido_id: Number(x.partido_id), partido: x.partido, provincia_id: x.provincia_id })));
         }
       } catch (err) {
-        setError(`Error al cargar datos del ${tipo}`);
+        setError(mensajeDeError(err, `No se pudieron cargar los datos del ${tipo}.`));
       } finally {
         setLoading(false);
       }

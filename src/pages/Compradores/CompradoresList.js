@@ -7,6 +7,7 @@ import { esAdmin } from '../../config/roles';
 import Pagination from '../../components/Pagination/Pagination';
 import Icon from '../../components/Icon/Icon';
 import '../Mayoristas/Mayoristas.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function CompradoresList() {
   const [compradores, setCompradores] = useState([]);
@@ -30,7 +31,7 @@ function CompradoresList() {
       const response = await compradoresService.getAll();
       setCompradores(response.data || []);
     } catch (err) {
-      setError('Error al cargar compradores');
+      setError(mensajeDeError(err, 'No se pudieron cargar los compradores.'));
     } finally {
       setLoading(false);
     }
@@ -43,7 +44,7 @@ function CompradoresList() {
         toast.success('Comprador eliminado correctamente');
         fetchCompradores();
       } catch (err) {
-        toast.error('Error al eliminar comprador');
+        toast.error(mensajeDeError(err, 'No se pudo eliminar el comprador.'));
       }
     }
   };

@@ -8,6 +8,7 @@ import Pagination from '../../components/Pagination/Pagination';
 import Icon from '../../components/Icon/Icon';
 import { formatearPrecio } from '../../utils/formato';
 import '../Mayoristas/Mayoristas.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function MinoristasList() {
   const [minoristas, setMinoristas] = useState([]);
@@ -35,7 +36,7 @@ function MinoristasList() {
       const response = await minoristasService.getAll(filters);
       setMinoristas(response.data || []);
     } catch (err) {
-      setError('Error al cargar minoristas');
+      setError(mensajeDeError(err, 'No se pudieron cargar los minoristas.'));
     } finally {
       setLoading(false);
     }
@@ -48,7 +49,7 @@ function MinoristasList() {
         toast.success('Minorista eliminado correctamente');
         fetchMinoristas();
       } catch (err) {
-        toast.error('Error al eliminar minorista');
+        toast.error(mensajeDeError(err, 'No se pudo eliminar el minorista.'));
       }
     }
   };

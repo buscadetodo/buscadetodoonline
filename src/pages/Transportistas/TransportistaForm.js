@@ -94,7 +94,7 @@ function TransportistaForm() {
         setPartidos(await ubicacionService.partidosPorIds(t.partidos_ids));
       }
     } catch (err) {
-      setError('Error al cargar datos del transportista');
+      setError(mensajeDeError(err, 'No se pudieron cargar los datos del transportista.'));
     } finally {
       setLoading(false);
     }

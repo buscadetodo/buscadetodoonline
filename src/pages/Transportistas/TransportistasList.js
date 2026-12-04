@@ -7,6 +7,7 @@ import { esAdmin } from '../../config/roles';
 import Pagination from '../../components/Pagination/Pagination';
 import Icon from '../../components/Icon/Icon';
 import '../Mayoristas/Mayoristas.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function TransportistasList() {
   const [transportistas, setTransportistas] = useState([]);
@@ -30,7 +31,7 @@ function TransportistasList() {
       const response = await transportistasService.getAll();
       setTransportistas(response.data || []);
     } catch (err) {
-      setError('Error al cargar transportistas');
+      setError(mensajeDeError(err, 'No se pudieron cargar los transportistas.'));
     } finally {
       setLoading(false);
     }
@@ -43,7 +44,7 @@ function TransportistasList() {
         toast.success('Transportista eliminado correctamente');
         fetchTransportistas();
       } catch (err) {
-        toast.error('Error al eliminar transportista');
+        toast.error(mensajeDeError(err, 'No se pudo eliminar el transportista.'));
       }
     }
   };

@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useUsers } from '../../hooks';
 import Icon from '../../components/Icon/Icon';
+import { useToast } from '../../components/Toast/Toast';
 import '../Mayoristas/Mayoristas.css';
 import './Admin.css';
 
 function UsuariosList() {
   const { users, loading, error, fetchUsers, deleteUser } = useUsers();
+  const toast = useToast();
   // La baja de usuario es lógica (estado_cuenta = 'n'): si no se filtra, el
   // usuario recién dado de baja sigue apareciendo en la lista.
   const [incluirBajas, setIncluirBajas] = useState(false);
@@ -23,10 +25,10 @@ function UsuariosList() {
     if (window.confirm('¿Estás seguro de dar de baja este usuario?')) {
       const result = await deleteUser(id);
       if (result.success) {
-        alert('Usuario dado de baja');
+        toast.success('Usuario dado de baja.');
         cargarUsuarios();
       } else {
-        alert(`Error: ${result.error}`);
+        toast.error(result.error || 'No se pudo dar de baja al usuario.');
       }
     }
   };
