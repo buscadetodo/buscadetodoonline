@@ -60,6 +60,42 @@ export const textoEspera = (segundos) => {
   return `${Math.ceil(segundos / 3600)} h`;
 };
 
+/**
+ * Datos únicos que la API rechaza si ya están en uso (registro, perfil, alta de
+ * comercio). La API no manda un `codigo` para esto, así que se reconoce por el
+ * texto, en castellano o en inglés. Así el usuario ve "Ya hay una cuenta con
+ * ese email" en lugar de "Request failed with status code 400".
+ */
+const DATOS_UNICOS = [
+  { campo: 'email', patron: /e-?mail|correo/i, texto: 'Ya hay una cuenta registrada con ese email.' },
+  { campo: 'dni', patron: /\bdni\b|documento/i, texto: 'Ya hay una cuenta registrada con ese DNI.' },
+  { campo: 'cuit', patron: /\bcuit\b/i, texto: 'Ya hay un comercio registrado con ese CUIT.' },
+];
+const PATRON_REPETIDO = /exist|registrad|en uso|already|duplicad|duplicate|unique|taken/i;
+const PATRON_NO_EXISTE = /no exist|not exist|inexistente|no encontrad|not found/i;
+
+const textoDeLaApi = (err) => {
+  const data = err?.response?.data;
+  if (!data || typeof data !== 'object') return '';
+  if (typeof data.error === 'string') return data.error;
+  if (typeof data.detail === 'string') return data.detail;
+  if (Array.isArray(data.detail)) return data.detail.map((d) => `${(d.loc || []).join('.')} ${d.msg || ''}`).join(' ');
+  return typeof data.message === 'string' ? data.message : '';
+};
+
+/**
+ * Si el error es por un dato único ya usado, devuelve { campo, texto }
+ * (campo: 'email' | 'dni' | 'cuit'); si no, null.
+ */
+export const datoRepetido = (err) => {
+  const status = err?.response?.status;
+  if (![400, 409, 422].includes(status)) return null;
+  if (codigoDeError(err) === 'email_ya_verificado') return null;
+  const texto = textoDeLaApi(err);
+  if (!PATRON_REPETIDO.test(texto) || PATRON_NO_EXISTE.test(texto)) return null;
+  return DATOS_UNICOS.find((d) => d.patron.test(texto)) || null;
+};
+
 const MENSAJE_EMAIL_NO_VERIFICADO =
   'Verificá tu email para continuar. Te enviamos un enlace; si no te llegó, podés reenviarlo desde el aviso de arriba.';
 
@@ -67,6 +103,8 @@ const mensajeDeError = (err, fallback = 'Ocurrió un error inesperado') => {
   if (esErrorSinRespuesta(err)) return mensajeSinRespuesta(err);
   // Cualquier acción que exija email verificado (pedidos, publicar) responde así
   if (codigoDeError(err) === 'email_no_verificado') return MENSAJE_EMAIL_NO_VERIFICADO;
+  const repetido = datoRepetido(err);
+  if (repetido) return repetido.texto;
 
   const data = err?.response?.data;
   const status = err?.response?.status;
@@ -74,6 +112,7 @@ const mensajeDeError = (err, fallback = 'Ocurrió un error inesperado') => {
   // Respuesta sin cuerpo JSON (p. ej. una página HTML de error 500)
   if (!data || typeof data !== 'object') {
     if (status >= 500) return `Error interno del servidor (${status}). Probá de nuevo más tarde.`;
+    // Un Error armado en el front (sin respuesta HTTP) trae su propio texto
     return err?.response ? fallback : err?.message || fallback;
   }
 
@@ -84,7 +123,9 @@ const mensajeDeError = (err, fallback = 'Ocurrió un error inesperado') => {
     return campo ? `${campo}: ${msg}` : msg;
   }
 
-  return data.error || data.detail || data.message || err?.message || fallback;
+  // Nunca el texto técnico de axios ("Request failed with status code 400")
+  const texto = [data.error, data.detail, data.message].find((v) => typeof v === 'string' && v.trim());
+  return texto || fallback;
 };
 
 export default mensajeDeError;

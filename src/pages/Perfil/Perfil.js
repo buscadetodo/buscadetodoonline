@@ -10,6 +10,7 @@ import { ROL_ADMIN } from '../../config/roles';
 import { FEATURE_CUENTA_EMAIL } from '../../config/features';
 import CambiarContrasena from './CambiarContrasena';
 import './Perfil.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function Perfil() {
   const navigate = useNavigate();
@@ -70,9 +71,7 @@ function Perfil() {
       });
 
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 
-                         err.response?.data?.detail || 
-                         'Error al cargar el perfil';
+      const errorMessage = mensajeDeError(err, 'No se pudo cargar tu perfil. Probá de nuevo.');
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -141,9 +140,7 @@ function Perfil() {
       }, 3000);
 
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 
-                         err.response?.data?.detail || 
-                         'Error al actualizar el perfil';
+      const errorMessage = mensajeDeError(err, 'No se pudo guardar tu perfil. Probá de nuevo.');
       setError(errorMessage);
     } finally {
       setSaving(false);

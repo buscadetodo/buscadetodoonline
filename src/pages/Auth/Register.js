@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import usersService from '../../services/usersService';
 import Icon from '../../components/Icon/Icon';
 import './Auth.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -63,9 +64,7 @@ function Register() {
       }, 2000);
 
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 
-                         err.response?.data?.detail || 
-                         'Error al registrar usuario';
+      const errorMessage = mensajeDeError(err, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.');
       setError(errorMessage);
     } finally {
       setLoading(false);
