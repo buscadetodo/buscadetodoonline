@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks';
 import { esAdmin } from '../../config/roles';
 import usersService from '../../services/usersService';
+import mensajeDeError from '../../api/mensajeDeError';
 
 /**
  * Selector del usuario dueño de un comercio / perfil.
@@ -51,7 +52,7 @@ function SelectorUsuario({ value, onChange, isEdit = false }) {
         if (!cancelado) setUsuarios(Array.isArray(lista) ? lista : []);
       } catch (err) {
         console.error('Error al cargar usuarios:', err);
-        if (!cancelado) setError('No se pudo cargar la lista de usuarios.');
+        if (!cancelado) setError(mensajeDeError(err, 'No se pudo cargar la lista de usuarios.'));
       }
     };
 

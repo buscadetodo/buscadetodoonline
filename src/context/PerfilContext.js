@@ -137,7 +137,7 @@ export const PerfilProvider = ({ children }) => {
         setErrorComercios('No se pudieron cargar tus comercios');
       }
     } catch (err) {
-      setErrorComercios('No se pudieron cargar tus comercios');
+      setErrorComercios(mensajeDeError(err, 'No se pudieron cargar tus comercios'));
     } finally {
       setLoadingComercios(false);
     }

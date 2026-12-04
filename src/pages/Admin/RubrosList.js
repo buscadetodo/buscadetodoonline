@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRubros } from '../../hooks';
 import Icon from '../../components/Icon/Icon';
+import { useToast } from '../../components/Toast/Toast';
 import { tieneCaracteresHtml, TEXTO_SIN_HTML_AYUDA } from '../../utils/validaciones';
 import '../Mayoristas/Mayoristas.css';
 import './Admin.css';
@@ -9,6 +10,7 @@ function RubrosList() {
   const { rubros, loading, error, fetchRubros, createRubro, deleteRubro } = useRubros();
   const [nuevoRubro, setNuevoRubro] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     fetchRubros();
@@ -18,22 +20,22 @@ function RubrosList() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!nuevoRubro.trim()) {
-      alert('Por favor ingresa un nombre para el rubro');
+      toast.error('Escribí un nombre para el rubro.');
       return;
     }
     if (tieneCaracteresHtml(nuevoRubro)) {
-      alert(`El nombre del rubro ${TEXTO_SIN_HTML_AYUDA}`);
+      toast.error(`El nombre del rubro ${TEXTO_SIN_HTML_AYUDA}`);
       return;
     }
 
     const result = await createRubro(nuevoRubro);
     if (result.success) {
-      alert('Rubro creado correctamente');
+      toast.success('Rubro creado.');
       setNuevoRubro('');
       setShowForm(false);
       fetchRubros();
     } else {
-      alert(`Error: ${result.error}`);
+      toast.error(result.error || 'No se pudo completar la operación.');
     }
   };
 
@@ -41,10 +43,10 @@ function RubrosList() {
     if (window.confirm('¿Estás seguro de eliminar este rubro?')) {
       const result = await deleteRubro(id);
       if (result.success) {
-        alert('Rubro eliminado');
+        toast.success('Rubro eliminado.');
         fetchRubros();
       } else {
-        alert(`Error: ${result.error}`);
+        toast.error(result.error || 'No se pudo completar la operación.');
       }
     }
   };

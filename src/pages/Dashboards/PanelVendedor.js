@@ -9,6 +9,7 @@ import Icon from '../../components/Icon/Icon';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import '../Dashboard/Dashboard.css';
 import './Paneles.css';
+import mensajeDeError from '../../api/mensajeDeError';
 
 // La API no devuelve totales: se piden hasta este máximo por comercio y, si se
 // llega al tope, el contador se muestra como "100+".
@@ -84,7 +85,7 @@ function PanelVendedor({ tipo }) {
         setHayMas(listas.some((l) => l.length >= TOPE));
       } catch (err) {
         console.error('Error al cargar los productos del panel:', err);
-        if (vigente) setError('No se pudieron cargar tus productos. Probá recargar la página.');
+        if (vigente) setError(mensajeDeError(err, 'No se pudieron cargar tus productos. Probá recargar la página.'));
       } finally {
         if (vigente) setCargando(false);
       }

@@ -8,6 +8,7 @@ import {
   EVENTO_CARRITO,
   leerCarrito,
 } from '../utils/carrito';
+import mensajeDeError from '../api/mensajeDeError';
 
 /**
  * Carrito de quien tiene sesión, con una sola interfaz para las pantallas:
@@ -80,7 +81,7 @@ export function CarritoProvider({ children }) {
       }
       return nuevo;
     } catch (err) {
-      if (id === pedidoActual.current) setError('No pudimos cargar tu carrito.');
+      if (id === pedidoActual.current) setError(mensajeDeError(err, 'No pudimos cargar tu carrito.'));
       return null;
     } finally {
       if (id === pedidoActual.current) setCargando(false);

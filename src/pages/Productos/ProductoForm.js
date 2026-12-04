@@ -108,8 +108,8 @@ function ProductoForm() {
         imagen_url: p.imagen_url ?? '',
       });
     } catch (err) {
-      setError('Error al cargar datos del producto');
-      toast.error('Error al cargar producto');
+      setError(mensajeDeError(err, 'No se pudieron cargar los datos del producto.'));
+      toast.error(mensajeDeError(err, 'No se pudo cargar el producto.'));
     } finally {
       setLoading(false);
     }
