@@ -22,6 +22,12 @@
   font-size: 1rem;
 }
 
+.panel-encabezado .panel-bienvenida {
+  margin-bottom: 0.25rem;
+  color: #1f2937;
+  font-size: 1.15rem;
+}
+
 /* --- Métricas --- */
 .panel-metricas {
   display: grid;

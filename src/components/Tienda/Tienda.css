@@ -226,6 +226,27 @@
   display: none;
 }
 
+.encabezado-carrito-escritorio,
+.encabezado-carrito-movil {
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.encabezado-carrito-escritorio {
+  display: flex;
+}
+
+.encabezado-pedidos {
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+}
+
+.encabezado-pedidos-texto {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 /* ---------- Mini carrito ---------- */
 .mini-carrito {
   position: relative;
@@ -650,7 +671,11 @@
   }
 
   .encabezado-carrito-movil {
-    display: block;
+    display: flex;
+  }
+
+  .encabezado-pedidos-texto {
+    display: none;
   }
 
   .encabezado-carrito-escritorio {

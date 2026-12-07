@@ -10,11 +10,21 @@ import PerfilSelector from '../PerfilSelector/PerfilSelector';
 import { EVENTO_UBICACION, leerUbicacion } from '../../utils/ubicacion';
 import BuscadorInteligente from './BuscadorInteligente';
 import MiniCarrito from './MiniCarrito';
-import { FEATURE_CONTACTO_UBICACION } from '../../config/features';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_PEDIDOS } from '../../config/features';
 import ModalZona from './ModalZona';
 import './Tienda.css';
 
 const RUBROS_EN_BARRA = 6;
+
+/** Acceso directo a "Mis pedidos", al lado del carrito, para seguir lo que se compró. */
+function AccesoMisPedidos() {
+  return (
+    <Link to="/pedidos" className="encabezado-icono-btn encabezado-pedidos" title="Mis pedidos">
+      <Icon name="receipt" />
+      <span className="encabezado-pedidos-texto">Mis pedidos</span>
+    </Link>
+  );
+}
 
 /**
  * Encabezado de la tienda (home pública, búsqueda y pantallas del comprador).
@@ -39,6 +49,7 @@ function EncabezadoTienda() {
   }, []);
 
   const inicio = isAuthenticated ? panelUrl : '/';
+  const verPedidos = isAuthenticated && FEATURE_PEDIDOS;
 
   return (
     <header className="encabezado-tienda">
@@ -50,6 +61,7 @@ function EncabezadoTienda() {
         <BuscadorInteligente />
 
         <div className="encabezado-carrito-movil">
+          {verPedidos && <AccesoMisPedidos />}
           <MiniCarrito />
         </div>
       </div>
@@ -82,6 +94,7 @@ function EncabezadoTienda() {
             </>
           )}
           <div className="encabezado-carrito-escritorio">
+            {verPedidos && <AccesoMisPedidos />}
             <MiniCarrito />
           </div>
         </div>
