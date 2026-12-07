@@ -92,8 +92,24 @@ function FichaProducto({
   // El campo admite quedar vacío mientras se escribe; al salir se corrige.
   const [texto, setTexto] = useState(String(cantidad));
 
+  // Si piden más de lo que hay, se recorta al stock y se avisa (antes se recortaba en silencio)
+  const [tope, setTope] = useState('');
+  const avisarTope = (pedidas) => {
+    if (!(pedidas > disponible) || disponible < 1) {
+      setTope('');
+      return;
+    }
+    const cuantas = `${formatearNumero(disponible)} ${disponible === 1 ? 'unidad' : 'unidades'}`;
+    setTope(
+      enCarrito > 0 && !variantes.length
+        ? `Solo podés sumar ${cuantas} más (ya tenés ${formatearNumero(enCarrito)} en el carrito). Si necesitás más, consultale al vendedor por el faltante.`
+        : `Solo se pueden pedir ${cuantas}: es el stock disponible. Si necesitás más, consultale al vendedor por el faltante.`
+    );
+  };
+
   const fijar = (n) => {
     const valor = acotar(n);
+    avisarTope(Math.round(n) || 0);
     setCantidad(valor);
     setTexto(String(valor));
   };
@@ -101,7 +117,10 @@ function FichaProducto({
   const alEscribir = (e) => {
     const limpio = e.target.value.replace(/\D/g, '').slice(0, 5);
     setTexto(limpio);
-    if (limpio) setCantidad(acotar(Number(limpio)));
+    if (limpio) {
+      avisarTope(Number(limpio));
+      setCantidad(acotar(Number(limpio)));
+    }
   };
 
   const sinStock = stock === 0;
@@ -288,6 +307,12 @@ function FichaProducto({
                 Subtotal <strong>{formatearPrecio(precio * cantidad)}</strong>
               </p>
             </div>
+          )}
+
+          {tope && !sinStock && !todoEnCarrito && (
+            <p className="ficha-tope" role="status">
+              <Icon name="warning" /> {tope}
+            </p>
           )}
 
           {enCarrito > 0 && (

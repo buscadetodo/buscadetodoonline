@@ -48,6 +48,11 @@ function PanelVendedor({ tipo }) {
   const comercios = tipo === 'mayorista' ? mayoristas : minoristas;
   // Se serializa para que el efecto no se repita en cada render.
   const idsComercios = comercios.map((c) => c.id).join(',');
+  // Con varios perfiles, que se vea enseguida en qué negocio se está operando
+  const nombresComercios = comercios
+    .map((c) => c.razon_social)
+    .filter(Boolean)
+    .join(' · ');
 
   const [productos, setProductos] = useState([]);
   const [hayMas, setHayMas] = useState(false);
@@ -124,6 +129,11 @@ function PanelVendedor({ tipo }) {
     <div className="dashboard">
       <header className="panel-encabezado">
         <h1><Icon name={textos.icono} /> {textos.titulo}</h1>
+        {nombresComercios && (
+          <p className="panel-bienvenida">
+            Hola, <strong>{nombresComercios}</strong>
+          </p>
+        )}
         <p>{textos.subtitulo}</p>
       </header>
 

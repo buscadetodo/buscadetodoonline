@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import { useCarrito } from '../../context/CarritoContext';
@@ -56,6 +56,12 @@ function CarritoApi() {
   const [enviando, setEnviando] = useState(null); // grupo con el formulario abierto
   const [ocupado, setOcupado] = useState(''); // id del ítem que se está cambiando
   const [errores, setErrores] = useState({}); // por ítem
+  // Cantidades que se ven ya pero todavía no se mandaron: los − / + responden al
+  // instante y se manda un solo cambio cuando se deja de tocar (antes cada clic
+  // esperaba a la API y se sentía lento).
+  const [pendientes, setPendientes] = useState({});
+  const temporizadores = useRef({});
+  useEffect(() => () => Object.values(temporizadores.current).forEach(clearTimeout), []);
   const [confirmarVaciar, setConfirmarVaciar] = useState(false);
 
   // Siempre se recarga al entrar: precios y stock actuales
@@ -89,9 +95,9 @@ function CarritoApi() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claves]);
 
-  const accion = async (itemId, fn) => {
+  const accion = async (itemId, fn, aviso = '') => {
     setOcupado(itemId);
-    setErrores((e) => ({ ...e, [itemId]: '' }));
+    setErrores((e) => ({ ...e, [itemId]: aviso }));
     try {
       await fn();
     } catch (err) {
@@ -99,6 +105,33 @@ function CarritoApi() {
     } finally {
       setOcupado('');
     }
+  };
+
+  const cambiarCantidad = (item, n) => {
+    const actual = pendientes[item.id] ?? item.cantidad;
+    let v = ajustarCantidad({ ...item, cantidad: actual }, n);
+    if (!v) return;
+    const stock = Number(item.stock) || 0;
+    let aviso = '';
+    if (stock > 0 && v > stock) {
+      v = stock;
+      aviso = `Solo se pueden pedir ${formatearNumero(stock)} ${stock === 1 ? 'unidad' : 'unidades'}: es el stock disponible. Si necesitás más, consultale al vendedor por el faltante.`;
+    }
+    setErrores((e) => ({ ...e, [item.id]: aviso }));
+    setPendientes((p) => ({ ...p, [item.id]: v }));
+    clearTimeout(temporizadores.current[item.id]);
+    temporizadores.current[item.id] = setTimeout(async () => {
+      delete temporizadores.current[item.id];
+      // Se manda siempre (aunque vuelva al valor de antes): si había otro cambio
+      // en camino, la API tiene que quedar con este último.
+      await accion(item.id, () => carrito.cambiarCantidad(item.id, v), aviso);
+      // Si mientras tanto tocaron otra vez, queda la cantidad nueva
+      setPendientes((p) => {
+        if (p[item.id] !== v) return p;
+        const { [item.id]: _, ...resto } = p;
+        return resto;
+      });
+    }, 450);
   };
 
   if (!isAuthenticated) {
@@ -200,7 +233,7 @@ function CarritoApi() {
                           </span>
                         )}
                         {errores[i.id] && (
-                          <span className="carrito-aviso carrito-aviso-error">
+                          <span className="carrito-aviso carrito-aviso-error" role="alert">
                             <Icon name="warning" /> {errores[i.id]}
                           </span>
                         )}
@@ -208,7 +241,11 @@ function CarritoApi() {
                           type="button"
                           className="carrito-quitar"
                           disabled={ocupado === i.id}
-                          onClick={() => accion(i.id, () => carrito.quitar(i.id))}
+                          onClick={() => {
+                            clearTimeout(temporizadores.current[i.id]);
+                            delete temporizadores.current[i.id];
+                            accion(i.id, () => carrito.quitar(i.id));
+                          }}
                         >
                           Eliminar
                         </button>
@@ -216,15 +253,14 @@ function CarritoApi() {
                       {i.disponible ? (
                         <>
                           <SelectorCantidad
-                            cantidad={i.cantidad}
+                            cantidad={pendientes[i.id] ?? i.cantidad}
                             max={Number(i.stock) || 0}
                             nombre={i.nombre}
-                            onCambiar={(n) => {
-                              const v = ajustarCantidad(i, n);
-                              if (v) accion(i.id, () => carrito.cambiarCantidad(i.id, v));
-                            }}
+                            onCambiar={(n) => cambiarCantidad(i, n)}
                           />
-                          <span className="carrito-item-subtotal">{formatearPrecio(i.subtotal)}</span>
+                          <span className="carrito-item-subtotal">
+                            {formatearPrecio(pendientes[i.id] != null ? i.precio * pendientes[i.id] : i.subtotal)}
+                          </span>
                         </>
                       ) : (
                         <span className="carrito-item-subtotal carrito-item-fuera">No disponible</span>
@@ -261,7 +297,7 @@ function CarritoApi() {
                       type="button"
                       className="tienda-btn tienda-btn-primario carrito-copiar"
                       onClick={() => setEnviando({ ...g, nombre, retiro })}
-                      disabled={falta > 0 || cargando || hayNoDisponibles}
+                      disabled={falta > 0 || cargando || hayNoDisponibles || g.items.some((i) => i.id in pendientes || ocupado === i.id)}
                       title={
                         falta > 0
                           ? 'Todavía no llegás al pedido mínimo'
