@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks';
 import { esAdmin } from '../../config/roles';
 import PerfilSelector from '../PerfilSelector/PerfilSelector';
+import Campana from '../Campana/Campana';
+import { FEATURE_NOTIFICACIONES } from '../../config/features';
 import Icon from '../Icon/Icon';
 import Logo from '../Marca/Logo';
 import './Navbar.css';
@@ -51,6 +53,9 @@ function Navbar({ onToggleSidebar }) {
                   Explorar mayoristas
                 </Link>
               )}
+
+              {/* R-006: notificaciones del usuario */}
+              {FEATURE_NOTIFICACIONES && <Campana />}
 
               {/* Selector de Perfil Activo */}
               <PerfilSelector />

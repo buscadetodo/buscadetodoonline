@@ -65,3 +65,113 @@ export function ModalCambioEstado({ titulo, texto, boton, conMotivo, motivoOblig
     </Modal>
   );
 }
+
+/** Errores de cambio de estado de un pedido (R-005 y R-006), por `codigo`. */
+export const MENSAJES_ESTADO_PEDIDO = {
+  stock_insuficiente: 'No tenés stock suficiente para confirmarlo. Actualizá el stock o avisale al cliente por mensaje.',
+  transicion_invalida: 'El pedido ya cambió de estado o ese paso no corresponde a este tipo de entrega. Recargá la página.',
+  transicion_no_autorizada: 'No podés hacer ese cambio en este pedido.',
+  pin_incorrecto: 'El código no coincide. Pedíselo de nuevo a quien recibe el pedido.',
+  pin_bloqueado: 'Hubo demasiados códigos incorrectos y la entrega quedó bloqueada. Escribile al cliente por mensaje.',
+  pago_no_confirmado: 'Confirmá que recibiste el pago para cerrar la entrega.',
+};
+
+/**
+ * Cerrar la entrega con el código de 4 dígitos que tiene el comprador
+ * (R-006). Si el pago era en efectivo o transferencia, hay que confirmar que
+ * se cobró. `formaPago` puede no saberse (el fletero no siempre ve el pedido):
+ * entonces se ofrece la confirmación igual.
+ * @param {{formaPago?: string, onConfirmar: (datos: {pin: string, pago_recibido?: boolean}) => Promise<void>, onClose: Function}} props
+ */
+export function ModalEntrega({ formaPago, onConfirmar, onClose }) {
+  const [pin, setPin] = useState('');
+  const [pago, setPago] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  const pideCobro = formaPago !== 'a_convenir';
+  const cobroObligatorio = formaPago === 'efectivo' || formaPago === 'transferencia';
+
+  const confirmar = async (e) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(pin)) {
+      setError('El código tiene 4 números.');
+      return;
+    }
+    if (cobroObligatorio && !pago) {
+      setError('Confirmá que recibiste el pago para cerrar la entrega.');
+      return;
+    }
+    setEnviando(true);
+    setError('');
+    try {
+      await onConfirmar(pideCobro ? { pin, pago_recibido: pago } : { pin });
+    } catch (err) {
+      setError(err?.message || 'No se pudo cerrar la entrega.');
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose} titleId="entrega-titulo" overlayClassName="tienda-modal-fondo" className="tienda-modal tienda-modal-izq">
+      <h2 id="entrega-titulo">Entregar el pedido</h2>
+      <p>Pedile a quien recibe el <strong>código de entrega</strong> de 4 números. Lo ve en su pedido, en Buscádetodo.</p>
+      <form onSubmit={confirmar} className="op-motivo" noValidate>
+        <label htmlFor="entrega-pin">Código de entrega *</label>
+        <input
+          id="entrega-pin"
+          className="op-pin-input"
+          value={pin}
+          onChange={(e) => {
+            setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+            setError('');
+          }}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={4}
+          placeholder="••••"
+          autoFocus
+        />
+        {pideCobro && (
+          <label className="op-check">
+            <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} />
+            {formaPago === 'efectivo'
+              ? 'Cobré el pago en efectivo'
+              : formaPago === 'transferencia'
+                ? 'Recibí la transferencia'
+                : 'Recibí el pago (si era en efectivo o por transferencia)'}
+          </label>
+        )}
+        {error && <p className="zona-error" role="alert"><Icon name="warning" /> {error}</p>}
+        <div className="tienda-modal-acciones">
+          <button type="button" className="tienda-btn tienda-btn-secundario" onClick={onClose}>Volver</button>
+          <button type="submit" className="tienda-btn tienda-btn-primario" disabled={enviando}>
+            {enviando ? 'Guardando…' : 'Confirmar entrega'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * Historial del pedido: una fila por cambio de estado, la primera es `enviado`.
+ * @param {{historial: Array<{estado: string, fecha?: string, usuario_id?: number, motivo?: string}>,
+ *          estados: Object, quien?: (usuarioId: number) => string, formatearFecha: Function}} props
+ */
+export function HistorialEstados({ historial, estados, quien, formatearFecha }) {
+  if (!Array.isArray(historial) || historial.length === 0) return null;
+  return (
+    <ol className="op-historial">
+      {historial.map((h, n) => (
+        // eslint-disable-next-line react/no-array-index-key
+        <li key={n} className={n === historial.length - 1 ? 'actual' : ''}>
+          <span className="op-historial-estado">{estados[h.estado]?.texto || h.estado}</span>
+          <span className="op-historial-meta">
+            {[h.fecha && formatearFecha(h.fecha), quien?.(h.usuario_id)].filter(Boolean).join(' · ')}
+          </span>
+          {h.motivo && <span className="op-historial-motivo">“{h.motivo}”</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}

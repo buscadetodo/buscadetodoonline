@@ -1,0 +1,97 @@
+/* Libreta de direcciones y campos de dirección (R-006) */
+.direccion-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.direccion-cp {
+  max-width: 10rem;
+}
+
+.libreta-lista {
+  list-style: none;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.libreta-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde, #e5e7eb);
+  border-radius: 8px;
+}
+
+.libreta-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.libreta-texto > span:last-child {
+  flex-basis: 100%;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.libreta-principal {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--color-exito-suave, #dcfce7);
+  color: var(--color-exito, #166534);
+}
+
+.libreta-acciones {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.libreta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.libreta-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+/* Dentro del modal del carrito: más compacto */
+.pedido-direccion .form-row {
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.pedido-direccion .form-group label {
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.pedido-direccion .form-input {
+  padding: 0.6rem 0.75rem;
+  border-width: 1px;
+}
+
+@media (max-width: 520px) {
+  .direccion-campos .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .direccion-cp {
+    max-width: none;
+  }
+}

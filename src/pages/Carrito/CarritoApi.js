@@ -12,6 +12,15 @@ import Modal from '../../components/Modal/Modal';
 import { useToast } from '../../components/Toast/Toast';
 import TiendaLayout from '../../components/Tienda/TiendaLayout';
 import { SelectorCantidad } from './Carrito';
+import compradoresService, { textoDireccion } from '../../services/compradoresService';
+import {
+  CamposDireccion,
+  DIRECCION_VACIA,
+  bodyDireccion,
+  errorDireccion,
+  formDireccion,
+  useMisDirecciones,
+} from '../../components/Direcciones/Direcciones';
 import '../../components/FichaProducto/FichaProducto.css'; // selector − / +
 import './Carrito.css';
 
@@ -22,6 +31,7 @@ const MENSAJES_PEDIDO = {
   carrito_vacio: 'No quedan productos de este comercio en tu carrito. Recargá la página.',
   item_no_disponible: 'Algún producto ya no tiene stock suficiente. Revisá las cantidades y probá de nuevo.',
   pedido_minimo_no_alcanzado: 'Todavía no llegás al pedido mínimo de este comercio.',
+  producto_pausado: 'Un producto de este pedido está pausado por el comercio. Sacalo del carrito para mandar el pedido.',
 };
 
 /**
@@ -382,10 +392,31 @@ function CarritoApi() {
   );
 }
 
-/** Forma de pago, entrega y nota de un pedido a un comercio. */
+/**
+ * Forma de pago, entrega y nota de un pedido a un comercio. Con envío, el
+ * pedido lleva una copia de la dirección (R-006): calle, localidad, CP y
+ * partido. Se puede elegir de la libreta o escribir una y guardarla.
+ */
 function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
   const [entrega, setEntrega] = useState(grupo.retiro ? 'retiro' : 'envio');
-  const [direccion, setDireccion] = useState('');
+  const { compradorId, direcciones } = useMisDirecciones();
+  const [elegida, setElegida] = useState(''); // id de la libreta, o '' = otra
+  const [direccion, setDireccion] = useState(DIRECCION_VACIA);
+  const [guardarEnLibreta, setGuardarEnLibreta] = useState(false);
+  // Cuando llega la libreta, se arranca con la principal
+  const primera = direcciones[0];
+  useEffect(() => {
+    if (!primera || elegida || direccion.direccion) return;
+    setElegida(String(primera.id));
+    setDireccion(formDireccion(primera));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primera?.id]);
+  const elegir = (valor) => {
+    setElegida(valor);
+    const d = direcciones.find((x) => String(x.id) === valor);
+    setDireccion(d ? formDireccion(d) : DIRECCION_VACIA);
+    setError('');
+  };
   const [formaPago, setFormaPago] = useState('a_convenir');
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -393,8 +424,10 @@ function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
 
   const enviar = async (e) => {
     e.preventDefault();
-    if (entrega === 'envio' && !direccion.trim()) {
-      setError('Escribí la dirección de entrega.');
+    const esEnvio = entrega === 'envio';
+    const problema = esEnvio ? errorDireccion(direccion) : '';
+    if (problema) {
+      setError(problema);
       return;
     }
     setEnviando(true);
@@ -405,12 +438,27 @@ function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
         comercio_id: Number(grupo.comercio_id),
         forma_pago: formaPago,
         entrega,
-        direccion_entrega: entrega === 'envio' ? direccion.trim() : null,
+        // Copia de la dirección: no se manda el id de la libreta
+        direccion_entrega: esEnvio ? direccion.direccion.trim() : null,
+        localidad: esEnvio ? direccion.localidad.trim() : null,
+        codigo_postal: esEnvio ? direccion.codigo_postal.trim() || null : null,
+        partido_id: esEnvio ? Number(direccion.partido_id) : null,
         nota: nota.trim() || null,
       });
+      // Guardarla en la libreta no frena el pedido si falla
+      if (esEnvio && !elegida && guardarEnLibreta && compradorId) {
+        compradoresService
+          .crearDireccion(compradorId, bodyDireccion({ ...direccion, predeterminada: direcciones.length ? 'n' : 'y' }))
+          .catch(() => {});
+      }
       onEnviado(pedido);
     } catch (err) {
-      setError(MENSAJES_PEDIDO[codigoDeError(err)] || mensajeDeError(err, 'No pudimos mandar el pedido.'));
+      const partidoMal = err?.response?.status === 400 && /partido/i.test(err?.response?.data?.error || '');
+      setError(
+        partidoMal
+          ? 'No encontramos ese partido. Elegilo de nuevo de la lista.'
+          : MENSAJES_PEDIDO[codigoDeError(err)] || mensajeDeError(err, 'No pudimos mandar el pedido.')
+      );
       setEnviando(false);
     }
   };
@@ -448,20 +496,34 @@ function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
         </fieldset>
 
         {entrega === 'envio' && (
-          <div className="pedido-campo">
-            <label htmlFor="pedido-direccion">Dirección de entrega *</label>
-            <input
-              id="pedido-direccion"
-              type="text"
-              value={direccion}
-              onChange={(e) => setDireccion(e.target.value)}
-              placeholder="Calle, número, localidad"
-              maxLength={250}
-              autoComplete="street-address"
-              required
-            />
+          <fieldset className="pedido-direccion">
+            <legend>Dirección de entrega</legend>
+            {direcciones.length > 0 && (
+              <div className="pedido-campo">
+                <label htmlFor="pedido-libreta">Mis direcciones</label>
+                <select id="pedido-libreta" className="form-input" value={elegida} onChange={(e) => elegir(e.target.value)}>
+                  {direcciones.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.etiqueta ? `${d.etiqueta}: ` : ''}{textoDireccion(d)}
+                    </option>
+                  ))}
+                  <option value="">Otra dirección…</option>
+                </select>
+              </div>
+            )}
+            {!elegida && (
+              <>
+                <CamposDireccion valor={direccion} onChange={setDireccion} idBase="pedido-dir" />
+                {compradorId && (
+                  <label className="pedido-opcion">
+                    <input type="checkbox" checked={guardarEnLibreta} onChange={(e) => setGuardarEnLibreta(e.target.checked)} />
+                    Guardarla en mis direcciones
+                  </label>
+                )}
+              </>
+            )}
             <small>El comercio te confirma si llega a tu zona y el costo del envío.</small>
-          </div>
+          </fieldset>
         )}
 
         <fieldset>

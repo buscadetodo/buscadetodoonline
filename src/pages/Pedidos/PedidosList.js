@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import pedidosService, { ESTADOS_PEDIDO } from '../../services/pedidosService';
+import pedidosService, { ESTADOS_PARA_FLETE, ESTADOS_PEDIDO } from '../../services/pedidosService';
+import { FEATURE_FLETES } from '../../config/features';
 import { useMisComercios } from '../../hooks';
 import useCatalogoComercios from '../../hooks/useCatalogoComercios';
 import Icon from '../../components/Icon/Icon';
@@ -37,6 +38,8 @@ function PedidosList() {
   const vendedor = isAdmin || opciones.length > 0;
   const como = vendedor && params.get('como') === 'comercio' ? 'comercio' : 'comprador';
   const estado = params.get('estado') || '';
+  // R-006: pedidos confirmados o en preparación que todavía no tienen flete
+  const sinFlete = FEATURE_FLETES && como === 'comercio' && params.get('sin_flete') === 'true' && ESTADOS_PARA_FLETE.includes(estado);
 
   const [pedidos, setPedidos] = useState([]);
   const [offset, setOffset] = useState(0);
@@ -44,14 +47,14 @@ function PedidosList() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => setOffset(0), [como, estado]);
+  useEffect(() => setOffset(0), [como, estado, sinFlete]);
 
   useEffect(() => {
     let vigente = true;
     setCargando(true);
     setError('');
     pedidosService
-      .listar({ como, estado, limit: POR_PAGINA + 1, offset })
+      .listar({ como, estado, sin_flete: sinFlete, limit: POR_PAGINA + 1, offset })
       .then((datos) => {
         if (!vigente) return;
         setPedidos((prev) => (offset ? [...prev, ...datos.slice(0, POR_PAGINA)] : datos.slice(0, POR_PAGINA)));
@@ -62,7 +65,7 @@ function PedidosList() {
     return () => {
       vigente = false;
     };
-  }, [como, estado, offset]);
+  }, [como, estado, sinFlete, offset]);
 
   const cambiar = (cambios) => {
     const nuevos = new URLSearchParams(params);
@@ -95,13 +98,32 @@ function PedidosList() {
       <div className="op-filtros">
         <label>
           Estado{' '}
-          <select value={estado} onChange={(e) => cambiar({ estado: e.target.value })}>
+          <select
+            value={estado}
+            onChange={(e) => cambiar({ estado: e.target.value, sin_flete: ESTADOS_PARA_FLETE.includes(e.target.value) ? params.get('sin_flete') : null })}
+          >
             <option value="">Todos</option>
             {Object.entries(ESTADOS_PEDIDO).map(([valor, e]) => (
               <option key={valor} value={valor}>{e.texto}</option>
             ))}
           </select>
         </label>
+        {FEATURE_FLETES && como === 'comercio' && (
+          <label className="op-filtro-check">
+            <input
+              type="checkbox"
+              checked={sinFlete}
+              onChange={(e) =>
+                cambiar(
+                  e.target.checked
+                    ? { sin_flete: 'true', estado: ESTADOS_PARA_FLETE.includes(estado) ? estado : 'confirmado' }
+                    : { sin_flete: null }
+                )
+              }
+            />
+            Sin flete pedido
+          </label>
+        )}
       </div>
 
       {error && <p className="op-error" role="alert"><Icon name="warning" /> {error}</p>}
@@ -129,7 +151,7 @@ function PedidosList() {
               : p.comercio_razon_social || p.comercio_nombre || p.razon_social || nombreDe({ [`${c.tipo}_id`]: c.id }) || 'Comercio';
           const cantidad = Array.isArray(p.items) ? p.items.length : p.cantidad_items;
           return (
-            <li key={p.id}>
+            <li key={p.id} className={sinFlete ? 'op-item-con-accion' : undefined}>
               <Link to={`/pedidos/${p.id}${como === 'comercio' ? '?como=comercio' : ''}`} className="op-item">
                 <span className="op-item-titulo">
                   Pedido #{p.id} · {titulo}
@@ -137,11 +159,18 @@ function PedidosList() {
                 <EstadoBadge estado={p.estado} estados={ESTADOS_PEDIDO} />
                 <span className="op-item-detalle">
                   {p.creado && formatearFechaHora(p.creado)}
+                  {p.actualizado && p.actualizado !== p.creado ? ` · Último cambio ${formatearFechaHora(p.actualizado)}` : ''}
                   {cantidad ? ` · ${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}` : ''}
                   {p.entrega ? ` · ${p.entrega === 'envio' ? 'Envío' : 'Retiro'}` : ''}
+                  {p.entrega === 'envio' && p.localidad ? ` a ${p.localidad}` : ''}
                 </span>
                 <span className="op-item-total">{p.total != null ? formatearPrecio(p.total) : ''}</span>
               </Link>
+              {sinFlete && (
+                <Link to={`/solicitudes-flete/nueva?pedido=${p.id}`} className="tienda-btn tienda-btn-secundario op-item-flete">
+                  <Icon name="flete" /> Pedir flete para #{p.id}
+                </Link>
+              )}
             </li>
           );
         })}

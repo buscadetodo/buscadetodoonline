@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useRubros, useMisComercios } from '../../hooks';
 import { useToast } from '../../components/Toast/Toast';
-import productosService, { buildProductoPayload } from '../../services/productosService';
+import productosService, { buildProductoPayload, formDesdeProducto } from '../../services/productosService';
+import { EditorTramos, EditorVariantes } from './VentaPorCantidad';
 import mensajeDeError from '../../api/mensajeDeError';
 import { errorTextoConHtml } from '../../utils/validaciones';
 import Icon from '../../components/Icon/Icon';
@@ -50,6 +51,8 @@ function ProductoForm() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Tramos y variantes del detalle (se editan aparte, con el producto ya creado)
+  const [detalle, setDetalle] = useState(null);
 
   const [formData, setFormData] = useState({
     // oferente_tipo + oferente_id se traducen a mayorista_id | minorista_id al enviar
@@ -62,6 +65,10 @@ function ProductoForm() {
     stock: '',
     rubro_id: '',
     imagen_url: '',
+    unidad_venta: '',
+    cantidad_minima: '1',
+    multiplo: '1',
+    pausado: 'n',
   });
 
   useEffect(() => {
@@ -87,27 +94,17 @@ function ProductoForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comercios, isEdit]);
 
-  const loadProducto = async () => {
+  // `silencioso`: recarga solo tramos y variantes, sin pisar lo que se está editando
+  const loadProducto = async (silencioso = false) => {
     try {
-      setLoading(true);
+      if (!silencioso) setLoading(true);
       const response = await productosService.getById(id);
       const p = response?.data ?? response;
-
-      // La API guarda el oferente en una de las dos columnas: se deduce cuál.
-      const esMayorista = p.mayorista_id != null;
-
-      setFormData({
-        oferente_tipo: esMayorista ? 'mayorista' : 'minorista',
-        oferente_id: String(esMayorista ? p.mayorista_id : p.minorista_id ?? ''),
-        sku: p.sku ?? '',
-        nombre: p.nombre ?? '',
-        descripcion: p.descripcion ?? '',
-        precio: p.precio ?? '',
-        stock: p.stock ?? '',
-        rubro_id: p.rubro_id ?? '',
-        imagen_url: p.imagen_url ?? '',
-      });
+      setDetalle(p);
+      // La API guarda el oferente en una de las dos columnas: formDesdeProducto deduce cuál.
+      if (!silencioso) setFormData(formDesdeProducto(p));
     } catch (err) {
+      if (silencioso) return;
       setError(mensajeDeError(err, 'No se pudieron cargar los datos del producto.'));
       toast.error(mensajeDeError(err, 'No se pudo cargar el producto.'));
     } finally {
@@ -161,19 +158,37 @@ function ProductoForm() {
       return;
     }
 
+    const minimo = Number(formData.cantidad_minima);
+    const multiplo = Number(formData.multiplo);
+    if (!Number.isInteger(minimo) || minimo < 1 || !Number.isInteger(multiplo) || multiplo < 1) {
+      const msg = 'La compra mínima y el múltiplo tienen que ser números enteros, de 1 en adelante.';
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (minimo % multiplo !== 0) {
+      const msg = `Con múltiplo ${multiplo}, la compra mínima tiene que ser ${multiplo}, ${multiplo * 2}, ${multiplo * 3}…`;
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
     try {
       setLoading(true);
-      const payload = buildProductoPayload(formData);
+      // En un alta no se manda `pausado`: la API la crea activa
+      const payload = buildProductoPayload(isEdit ? formData : { ...formData, pausado: undefined });
 
       if (isEdit) {
         await productosService.update(id, payload);
         toast.success('Producto actualizado correctamente');
+        navigate('/productos');
       } else {
-        await productosService.create(payload);
-        toast.success('Producto creado correctamente');
+        const r = await productosService.create(payload);
+        const nuevoId = r?.data?.id ?? r?.id;
+        // Tramos y opciones se cargan con el producto ya creado: se sigue en la edición
+        toast.success(nuevoId ? 'Producto publicado. Si querés, sumale precios por cantidad u opciones.' : 'Producto creado correctamente');
+        navigate(nuevoId ? `/productos/${nuevoId}/editar` : '/productos');
       }
-
-      navigate('/productos');
     } catch (err) {
       const errorMessage = mensajeDeErrorProducto(err);
       setError(errorMessage);
@@ -376,9 +391,79 @@ function ProductoForm() {
                   className="form-input"
                   placeholder="Ej.: 100"
                 />
+                <small className="form-hint">
+                  {formData.unidad_venta.trim()
+                    ? `Se cuenta en ${formData.unidad_venta.trim()} (10 de stock = 10 ${formData.unidad_venta.trim()}).`
+                    : 'Se cuenta en la unidad de venta.'}
+                </small>
               </div>
             </div>
           </div>
+
+          <div className="form-section">
+            <h3>Cómo se vende</h3>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="unidad_venta">Unidad de venta</label>
+                <input
+                  id="unidad_venta"
+                  name="unidad_venta"
+                  type="text"
+                  value={formData.unidad_venta}
+                  onChange={handleChange}
+                  maxLength={50}
+                  className="form-input"
+                  placeholder="Ej.: pack x 6, caja x 12, kg"
+                />
+                <small className="form-hint">Vacío = unidad. El precio y el stock son por esta unidad.</small>
+              </div>
+              <div className="form-group">
+                <label htmlFor="cantidad_minima">Compra mínima</label>
+                <input
+                  id="cantidad_minima"
+                  name="cantidad_minima"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={formData.cantidad_minima}
+                  onChange={handleChange}
+                  className="form-input"
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="multiplo">Se vende de a</label>
+                <input
+                  id="multiplo"
+                  name="multiplo"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={formData.multiplo}
+                  onChange={handleChange}
+                  className="form-input"
+                />
+                <small className="form-hint">1 = de a una. 6 = solo 6, 12, 18…</small>
+              </div>
+            </div>
+          </div>
+
+          {isEdit && (
+            <div className="form-section">
+              <h3>Estado de la publicación</h3>
+              <label className="editor-check">
+                <input
+                  type="checkbox"
+                  checked={formData.pausado === 'y'}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, pausado: e.target.checked ? 'y' : 'n' }))}
+                />
+                Pausar la publicación
+              </label>
+              <small className="form-hint">
+                Pausada se sigue viendo en tu tienda, pero nadie la puede sumar al carrito ni pedir. Los carritos que ya la
+                tenían la ven como no disponible.
+              </small>
+            </div>
+          )}
 
           <div className="form-section">
             <h3>Imagen</h3>
@@ -422,6 +507,22 @@ function ProductoForm() {
             </button>
           </div>
         </form>
+
+        {isEdit && detalle && (
+          <>
+            <EditorTramos
+              productoId={id}
+              iniciales={detalle.precios}
+              precioBase={formData.precio}
+              unidad={formData.unidad_venta.trim()}
+            />
+            <EditorVariantes
+              productoId={id}
+              iniciales={detalle.variantes}
+              onCambio={() => loadProducto(true)}
+            />
+          </>
+        )}
       </div>
 
       <aside className="publicar-preview" aria-label="Vista previa">

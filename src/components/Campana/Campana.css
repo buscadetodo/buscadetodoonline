@@ -1,0 +1,127 @@
+/* Campana de notificaciones del header (R-006) */
+.campana {
+  position: relative;
+}
+
+.campana-boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-enlace);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.campana-boton:hover,
+.campana-boton[aria-expanded='true'] {
+  background: rgba(20, 124, 255, 0.08);
+}
+
+.campana-contador {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.05rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--color-peligro, #dc2626);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+.campana-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  width: min(360px, calc(100vw - 1.5rem));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  z-index: 1100;
+}
+
+.campana-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.campana-todas {
+  border: 0;
+  background: none;
+  color: var(--color-enlace);
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.campana-vacio {
+  margin: 0;
+  padding: 1rem;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.campana-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.campana-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #f3f4f6;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: #374151;
+  cursor: pointer;
+}
+
+.campana-item:hover {
+  background: #f9fafb;
+}
+
+.campana-item.no-leida {
+  background: #eff6ff;
+  font-weight: 600;
+}
+
+.campana-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.campana-texto small {
+  font-weight: 400;
+  color: var(--color-texto-suave);
+}
+
+@media (max-width: 600px) {
+  .campana-panel {
+    position: fixed;
+    right: 0.75rem;
+    top: 70px;
+  }
+}

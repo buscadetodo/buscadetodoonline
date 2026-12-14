@@ -123,10 +123,12 @@ function FichaProducto({
     }
   };
 
+  // R-006: pausada sigue visible, pero la API no la deja sumar (400 producto_pausado)
+  const pausado = datos.pausado === 'y' || datos.pausado === true;
   const sinStock = stock === 0;
   const todoEnCarrito = !sinStock && disponible === 0;
   const faltaVariante = variantes.length > 0 && !variante;
-  const puedeAgregar = !sinStock && !todoEnCarrito && !agregando;
+  const puedeAgregar = !pausado && !sinStock && !todoEnCarrito && !agregando;
   const titulo = `ficha-producto-titulo-${producto.id}`;
 
   // Para la fila "Vistos recientemente"
@@ -223,8 +225,12 @@ function FichaProducto({
             ))}
           </ul>
         )}
-        <p className={`ficha-stock ${sinStock ? 'sin-stock' : ''}`}>
-          {sinStock ? 'Sin stock por ahora' : `${formatearNumero(stock)} disponibles`}
+        <p className={`ficha-stock ${sinStock || pausado ? 'sin-stock' : ''}`}>
+          {pausado
+            ? 'Publicación pausada: el comercio no la está vendiendo por ahora'
+            : sinStock
+              ? 'Sin stock por ahora'
+              : `${formatearNumero(stock)} disponibles${datos.unidad_venta ? ` (${datos.unidad_venta})` : ''}`}
         </p>
 
         <div className="ficha-descripcion">
@@ -273,7 +279,7 @@ function FichaProducto({
                 .join(' · ')}
             </p>
           )}
-          {!sinStock && !todoEnCarrito && (
+          {!pausado && !sinStock && !todoEnCarrito && (
             <div className="ficha-cantidad">
               <label htmlFor={`ficha-cantidad-${producto.id}`}>Cantidad</label>
               <div className="selector-cantidad">
@@ -336,7 +342,7 @@ function FichaProducto({
 
           <button type="submit" className="ficha-btn-agregar" disabled={!puedeAgregar}>
             <Icon name={agregando ? 'loading' : 'cart'} />{' '}
-            {sinStock ? 'Sin stock' : agregando ? 'Agregando…' : 'Agregar al carrito'}
+            {pausado ? 'Pausada' : sinStock ? 'Sin stock' : agregando ? 'Agregando…' : 'Agregar al carrito'}
           </button>
         </form>
 

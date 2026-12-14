@@ -13,7 +13,8 @@ import mensajeDeError, { codigoDeError } from '../../api/mensajeDeError';
 import { FEATURE_PEDIDOS, FEATURE_RESENAS } from '../../config/features';
 import { formatearFechaCorta, formatearFechaHora } from '../../utils/fechas';
 import { linkWhatsapp } from '../../utils/contacto';
-import { EstadoBadge, ModalCambioEstado } from '../Pedidos/comunes';
+import { EstadoBadge, MENSAJES_ESTADO_PEDIDO, ModalCambioEstado, ModalEntrega } from '../Pedidos/comunes';
+import pedidosService from '../../services/pedidosService';
 import { nombreFletero } from './FletesDirectorio';
 import '../../components/Ubicacion/Ubicacion.css';
 import '../Pedidos/Operaciones.css';
@@ -57,6 +58,7 @@ function SolicitudDetalle() {
   const [error, setError] = useState('');
   const [accion, setAccion] = useState(null);
   const [resenar, setResenar] = useState(false);
+  const [entregando, setEntregando] = useState(false);
   const [resenado, setResenado] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -134,6 +136,18 @@ function SolicitudDetalle() {
   const puedeResenar = FEATURE_RESENAS && esSolicitante && s.estado === 'realizada' && !resenado && !s.resena_id && s.tiene_resena !== true;
   // La API ya manda partido_origen / partido_destino con el nombre (02/12); si no, se busca en el catálogo
   const textoPartido = (pid, texto, nombre) => [texto, nombre || partidos[Number(pid)]].filter(Boolean).join(' · ');
+
+  // R-006: el fletero con el flete aceptado también cierra la entrega del pedido con el código del comprador
+  const puedeEntregarPedido = FEATURE_PEDIDOS && asignado && s.estado === 'aceptada' && s.pedido_id != null;
+  const entregarPedido = async (datos) => {
+    try {
+      await pedidosService.cambiarEstado(s.pedido_id, 'entregado', datos);
+      setEntregando(false);
+      toast.success(`Pedido #${s.pedido_id} entregado.`);
+    } catch (err) {
+      throw new Error(MENSAJES_ESTADO_PEDIDO[codigoDeError(err)] || mensajeDeError(err, 'No se pudo cerrar la entrega.'));
+    }
+  };
 
   const cambiarEstado = async (a, motivo) => {
     try {
@@ -233,7 +247,7 @@ function SolicitudDetalle() {
             )}
           </section>
 
-          {(acciones.length > 0 || whatsapp || puedeResenar || resenado) && (
+          {(acciones.length > 0 || whatsapp || puedeResenar || resenado || puedeEntregarPedido) && (
             <section className="op-tarjeta" aria-labelledby="flete-acciones">
               <h2 id="flete-acciones">Acciones</h2>
               <div className="op-acciones">
@@ -247,6 +261,11 @@ function SolicitudDetalle() {
                     {a.boton}
                   </button>
                 ))}
+                {puedeEntregarPedido && (
+                  <button type="button" className="tienda-btn tienda-btn-primario" onClick={() => setEntregando(true)}>
+                    <Icon name="package" /> Entregar pedido #{s.pedido_id}
+                  </button>
+                )}
                 {puedeResenar && (
                   <button type="button" className="tienda-btn tienda-btn-primario" onClick={() => setResenar(true)}>
                     <Icon name="star" /> Dejar reseña
@@ -266,6 +285,14 @@ function SolicitudDetalle() {
 
       {accion && (
         <ModalCambioEstado {...accion} onConfirmar={(motivo) => cambiarEstado(accion, motivo)} onClose={() => setAccion(null)} />
+      )}
+
+      {entregando && (
+        <ModalEntrega
+          formaPago={s.pedido_forma_pago ?? s.forma_pago}
+          onConfirmar={entregarPedido}
+          onClose={() => setEntregando(false)}
+        />
       )}
 
       {resenar && (

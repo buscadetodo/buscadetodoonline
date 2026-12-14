@@ -4,10 +4,11 @@ import usersService from '../../services/usersService';
 import authService from '../../services/authService';
 import { usePerfilActivo } from '../../context/PerfilContext';
 import MisPerfiles from '../../components/MisPerfiles/MisPerfiles';
+import LibretaDirecciones from '../../components/Direcciones/Direcciones';
 import Icon from '../../components/Icon/Icon';
 import { errorTextoConHtml, esEmailValido } from '../../utils/validaciones';
 import { ROL_ADMIN } from '../../config/roles';
-import { FEATURE_CUENTA_EMAIL } from '../../config/features';
+import { FEATURE_CUENTA_EMAIL, FEATURE_PEDIDOS } from '../../config/features';
 import CambiarContrasena from './CambiarContrasena';
 import './Perfil.css';
 import mensajeDeError from '../../api/mensajeDeError';
@@ -310,6 +311,9 @@ function Perfil() {
         </form>
 
         {FEATURE_CUENTA_EMAIL && <CambiarContrasena />}
+
+        {/* R-006: solo con ficha de comprador */}
+        {FEATURE_PEDIDOS && <LibretaDirecciones />}
 
         {/* Fuera del form: son acciones propias, no parte del alta de datos */}
         <MisPerfiles />
