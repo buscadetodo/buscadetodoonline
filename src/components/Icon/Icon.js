@@ -3,6 +3,7 @@ import {
   Apple,
   ArrowDown,
   ArrowUp,
+  Bell,
   Candy,
   Car,
   ChartColumn,
@@ -146,6 +147,7 @@ const ICONOS = {
   // Datos de contacto y ubicación
   location: MapPin,
   mail: Mail,
+  campana: Bell,
   share: Share2,
   'share-ios': Share, // el botón Compartir de iPhone (cuadrado con flecha)
   phone: Phone,

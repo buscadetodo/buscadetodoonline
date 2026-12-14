@@ -47,3 +47,11 @@ export const FEATURE_RESENAS = process.env.REACT_APP_FEATURE_RESENAS === 'true';
 // FEATURE_IMAGENES: subir imágenes (logo del comercio, galería de producto,
 // imagen de banner) a /imagenes/ en vez de pegar una URL.
 export const FEATURE_IMAGENES = process.env.REACT_APP_FEATURE_IMAGENES === 'true';
+
+// R-006 del backend (venta mayorista, seguimiento y entrega). Los cambios de
+// productos, direcciones, estados y PIN van detrás de FEATURE_PEDIDOS (son
+// parte del mismo circuito). La campana tiene su propio flag para poder
+// apagarla si /notificaciones/ falla en un ambiente.
+//
+// FEATURE_NOTIFICACIONES: campana del header (/notificaciones/).
+export const FEATURE_NOTIFICACIONES = process.env.REACT_APP_FEATURE_NOTIFICACIONES === 'true';
