@@ -541,3 +541,77 @@ a.publicacion-nombre:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* R-006: pausa, tramos de precio y opciones */
+.estado-pausada {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.editor-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-check input {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.tabla-editor {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+
+.tabla-editor th {
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+  padding: 0.25rem 0.35rem;
+}
+
+.tabla-editor td {
+  padding: 0.25rem 0.35rem;
+  vertical-align: middle;
+}
+
+.tabla-editor .form-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.editor-fila-nueva td {
+  border-top: 1px dashed var(--color-borde, #d1d5db);
+  padding-top: 0.6rem;
+}
+
+.editor-fila-acciones {
+  white-space: nowrap;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.editor-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .tabla-variantes thead {
+    display: none;
+  }
+
+  .tabla-variantes tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-borde, #e5e7eb);
+  }
+}

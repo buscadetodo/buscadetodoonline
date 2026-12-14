@@ -11,6 +11,14 @@ import httpClient from '../api/httpClient';
  *  - El comercio indicado debe pertenecer al usuario del token, si no responde 403.
  *  - `precio` vuelve como string ("4500.00"); `stock` como number.
  *  - No existe `unidad_medida` en el contrato: no se envía.
+ *
+ * R-006 (aviso 12/12): alta y edición aceptan `unidad_venta`, `cantidad_minima`
+ * y `multiplo` (≥ 1; si no vienen quedan en 1; el stock se cuenta en esa
+ * unidad). La edición acepta `pausado` 'y'|'n' (si no viene, se conserva). Los
+ * tramos de precio van aparte (PUT /productos/{id}/precios, reemplaza la lista)
+ * y las variantes tienen su ABM (/productos/{id}/variantes/). El PUT del
+ * producto es el body completo: para pausar desde el listado se lee el detalle
+ * antes, así no se pierden mínimo, múltiplo ni unidad.
  */
 
 /**
@@ -33,6 +41,34 @@ export const buildProductoPayload = (form) => {
     precio: Number(form.precio),
     stock: Number(form.stock),
     imagen_url: form.imagen_url?.trim() || null,
+    unidad_venta: form.unidad_venta?.trim() || null,
+    cantidad_minima: Math.max(1, Math.round(Number(form.cantidad_minima)) || 1),
+    multiplo: Math.max(1, Math.round(Number(form.multiplo)) || 1),
+    // Solo en la edición: en un alta queda en 'n'
+    ...(form.pausado === 'y' || form.pausado === 'n' ? { pausado: form.pausado } : {}),
+  };
+};
+
+/** true si la publicación está pausada (sigue visible, pero no se puede comprar). */
+export const estaPausado = (p) => p?.pausado === 'y' || p?.pausado === true;
+
+/** Estado del formulario a partir del detalle del producto (GET /productos/{id}). */
+export const formDesdeProducto = (p = {}) => {
+  const esMayorista = p.mayorista_id != null;
+  return {
+    oferente_tipo: esMayorista ? 'mayorista' : 'minorista',
+    oferente_id: String(esMayorista ? p.mayorista_id : p.minorista_id ?? ''),
+    sku: p.sku ?? '',
+    nombre: p.nombre ?? '',
+    descripcion: p.descripcion ?? '',
+    precio: p.precio ?? '',
+    stock: p.stock ?? '',
+    rubro_id: p.rubro_id ?? '',
+    imagen_url: p.imagen_url ?? '',
+    unidad_venta: p.unidad_venta ?? '',
+    cantidad_minima: p.cantidad_minima != null ? String(p.cantidad_minima) : '1',
+    multiplo: p.multiplo != null ? String(p.multiplo) : '1',
+    pausado: estaPausado(p) ? 'y' : 'n',
   };
 };
 
@@ -119,6 +155,42 @@ const productosService = {
     const response = await httpClient.delete(`/productos/${id}`);
     return response.data;
   },
+
+  /**
+   * Pausar o reanudar. El PUT pide el body completo: se lee el detalle y se
+   * manda igual, cambiando solo `pausado`.
+   * @param {number} id
+   * @param {boolean} pausar
+   */
+  setPausado: async (id, pausar) => {
+    const r = await httpClient.get(`/productos/${id}`);
+    const p = r.data?.data ?? r.data;
+    const body = buildProductoPayload({ ...formDesdeProducto(p), pausado: pausar ? 'y' : 'n' });
+    return (await httpClient.put(`/productos/${id}`, body)).data;
+  },
+
+  /**
+   * Tramos de precio por cantidad. Reemplaza la lista entera (vacía = sin tramos).
+   * Un tramo no puede ser más caro que el anterior (422).
+   * @param {number} id
+   * @param {Array<{desde_cantidad: number, precio: number}>} precios
+   * @returns {Promise<Array>} los tramos guardados
+   */
+  setPrecios: async (id, precios) => {
+    const r = await httpClient.put(`/productos/${id}/precios`, { precios });
+    const d = r.data?.data ?? r.data;
+    return Array.isArray(d) ? d : [];
+  },
+
+  /**
+   * Variantes: una fila por opción que elige el comprador (color y talle juntos
+   * van en una fila: tipo "color/talle", nombre "Azul / M").
+   * Body: { tipo, nombre, sku?, stock, precio (null = el del producto), imagen_url?, activo? }
+   */
+  crearVariante: async (id, datos) => (await httpClient.post(`/productos/${id}/variantes/`, datos)).data,
+  editarVariante: async (id, varianteId, datos) =>
+    (await httpClient.put(`/productos/${id}/variantes/${varianteId}`, datos)).data,
+  borrarVariante: async (id, varianteId) => (await httpClient.delete(`/productos/${id}/variantes/${varianteId}`)).data,
 };
 
 export default productosService;

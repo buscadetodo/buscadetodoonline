@@ -22,6 +22,7 @@ const MENSAJES_PEDIDO = {
   carrito_vacio: 'No quedan productos de este comercio en tu carrito. Recargá la página.',
   item_no_disponible: 'Algún producto ya no tiene stock suficiente. Revisá las cantidades y probá de nuevo.',
   pedido_minimo_no_alcanzado: 'Todavía no llegás al pedido mínimo de este comercio.',
+  producto_pausado: 'Un producto de este pedido está pausado por el comercio. Sacalo del carrito para mandar el pedido.',
 };
 
 /**

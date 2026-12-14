@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../../components/Toast/Toast';
 import { useMisComercios } from '../../hooks';
 import { useRubrosPublicos } from '../../hooks/useRubrosPublicos';
-import productosService from '../../services/productosService';
+import productosService, { estaPausado } from '../../services/productosService';
 import mensajeDeError from '../../api/mensajeDeError';
 import Icon from '../../components/Icon/Icon';
 import Modal from '../../components/Modal/Modal';
@@ -21,6 +21,7 @@ const ESTADOS = [
   { valor: 'activas', texto: 'Activas' },
   { valor: 'pocas', texto: 'Pocas unidades' },
   { valor: 'sin-stock', texto: 'Sin stock' },
+  { valor: 'pausada', texto: 'Pausadas' },
 ];
 
 const ORDENES = [
@@ -31,13 +32,14 @@ const ORDENES = [
 ];
 
 const estadoDe = (p) => {
+  if (estaPausado(p)) return 'pausada';
   const stock = Number(p.stock) || 0;
   if (stock === 0) return 'sin-stock';
   if (stock <= POCAS_UNIDADES) return 'pocas';
   return 'activas';
 };
 
-const ETIQUETA_ESTADO = { activas: 'Activa', pocas: 'Pocas unidades', 'sin-stock': 'Sin stock' };
+const ETIQUETA_ESTADO = { activas: 'Activa', pocas: 'Pocas unidades', 'sin-stock': 'Sin stock', pausada: 'Pausada' };
 
 const fecha = (p) => new Date(p.modificado || p.creado || 0).getTime() || 0;
 
@@ -65,6 +67,22 @@ function ProductosList() {
   const [comercioFiltro, setComercioFiltro] = useState('');
   const [aBorrar, setABorrar] = useState(null);
   const [borrando, setBorrando] = useState(false);
+  const [pausando, setPausando] = useState(null); // id del producto
+
+  // Pausar / reanudar sin entrar a la edición (R-006)
+  const alternarPausa = async (p) => {
+    const pausar = !estaPausado(p);
+    setPausando(p.id);
+    try {
+      await productosService.setPausado(p.id, pausar);
+      setProductos((prev) => prev.map((x) => (x.id === p.id ? { ...x, pausado: pausar ? 'y' : 'n' } : x)));
+      toast.success(pausar ? `Pausaste "${p.nombre}". Nadie la puede pedir hasta que la reanudes.` : `"${p.nombre}" está a la venta de nuevo.`);
+    } catch (err) {
+      toast.error(mensajeDeError(err, 'No se pudo cambiar la publicación.'));
+    } finally {
+      setPausando(null);
+    }
+  };
 
   const vistaAdmin = isAdmin && comercios.length === 0;
   const clave = (tipo, id) => `${tipo}:${id}`;
@@ -112,7 +130,7 @@ function ProductosList() {
   }, [cargar]);
 
   const cuentas = useMemo(() => {
-    const c = { todas: productos.length, activas: 0, pocas: 0, 'sin-stock': 0 };
+    const c = { todas: productos.length, activas: 0, pocas: 0, 'sin-stock': 0, pausada: 0 };
     productos.forEach((p) => {
       c[estadoDe(p)] += 1;
     });
@@ -125,7 +143,8 @@ function ProductosList() {
     const t = texto.trim().toLowerCase();
     let lista = productos.filter((p) => {
       const e = estadoDe(p);
-      if (estado === 'activas' && e === 'sin-stock') return false;
+      if (estado === 'activas' && (e === 'sin-stock' || e === 'pausada')) return false;
+      if (estado === 'pausada' && e !== 'pausada') return false;
       if (estado === 'pocas' && e !== 'pocas') return false;
       if (estado === 'sin-stock' && e !== 'sin-stock') return false;
       if (comercioFiltro && comercioDe(p) !== comercioFiltro) return false;
@@ -318,6 +337,16 @@ function ProductosList() {
                           >
                             <Icon name="edit" />
                           </Link>
+                          <button
+                            type="button"
+                            className="publicacion-accion"
+                            title={estaPausado(p) ? 'Reanudar' : 'Pausar'}
+                            aria-label={`${estaPausado(p) ? 'Reanudar' : 'Pausar'} ${p.nombre}`}
+                            onClick={() => alternarPausa(p)}
+                            disabled={pausando === p.id}
+                          >
+                            <Icon name={pausando === p.id ? 'loading' : estaPausado(p) ? 'reproducir' : 'pausa'} />
+                          </button>
                           <button
                             type="button"
                             className="publicacion-accion publicacion-accion-peligro"
