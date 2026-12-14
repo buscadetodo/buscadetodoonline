@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import solicitudesFleteService from '../../services/solicitudesFleteService';
 import transportistasService from '../../services/transportistasService';
 import pedidosService from '../../services/pedidosService';
+import { provinciaDelPartido, textoDireccion } from '../../services/compradoresService';
 import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
 import SelectorZona from '../../components/Ubicacion/SelectorZona';
@@ -83,7 +84,11 @@ function SolicitudFleteForm() {
           origen: f.origen || [comercio?.razon_social, comercio?.localidad].filter(Boolean).join(', '),
           origen_provincia_id: comercio?.provincia_id ? String(comercio.provincia_id) : f.origen_provincia_id,
           partido_origen_id: comercio?.partido_id ? String(comercio.partido_id) : f.partido_origen_id,
-          destino: f.destino || pedido.direccion_entrega || '',
+          // R-006: el pedido trae la copia de la dirección con localidad y partido
+          destino: f.destino || textoDireccion(pedido) || '',
+          ...(pedido.partido_id
+            ? { destino_provincia_id: String(provinciaDelPartido(pedido.partido_id)), partido_destino_id: String(pedido.partido_id) }
+            : {}),
           carga: f.carga || `Pedido #${pedido.id}${cantidad ? ` (${cantidad} u.)` : ''}`,
         }));
       } catch {

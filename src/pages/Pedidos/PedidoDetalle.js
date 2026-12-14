@@ -15,6 +15,8 @@ import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { formatearFechaHora } from '../../utils/fechas';
 import { linkWhatsapp } from '../../utils/contacto';
 import { EstadoBadge, ModalCambioEstado } from './comunes';
+import { NombrePartido } from '../../components/Direcciones/Direcciones';
+import { textoDireccion } from '../../services/compradoresService';
 import { comercioDelPedido, nombreComprador } from './PedidosList';
 import '../../components/Ubicacion/Ubicacion.css';
 import './Operaciones.css';
@@ -244,7 +246,10 @@ function PedidoDetalle() {
               {pedido.direccion_entrega && (
                 <div>
                   <dt>Dirección</dt>
-                  <dd>{pedido.direccion_entrega}</dd>
+                  <dd>
+                    {textoDireccion(pedido)}
+                    {pedido.partido_id ? <> · <NombrePartido partidoId={pedido.partido_id} /></> : null}
+                  </dd>
                 </div>
               )}
               <div>
