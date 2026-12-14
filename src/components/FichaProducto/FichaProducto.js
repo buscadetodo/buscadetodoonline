@@ -80,10 +80,13 @@ function FichaProducto({
   const imagen = variante?.imagen_url || imagenes[Math.min(imagenActiva, imagenes.length - 1)] || '';
   const tramos = [datos.precios, datos.precios_por_cantidad, datos.tramos].find((t) => Array.isArray(t) && t.length > 0);
 
-  // Sin opción elegida, el stock de un producto con opciones es la suma de las visibles
+  // Sin opción elegida, el stock de un producto con opciones es la suma de las
+  // visibles. El detalle trae todas las opciones (también las ocultas) pero no
+  // `stock_total`: si las trae, se suma desde ahí aunque estén todas ocultas.
+  const conOpciones = FEATURE_PEDIDOS && Array.isArray(datos.variantes) && datos.variantes.length > 0;
   const stock = variante
     ? Number(variante.stock) || 0
-    : variantes.length
+    : conOpciones
       ? variantes.reduce((s, v) => s + (Number(v.stock) || 0), 0)
       : stockDisponible(datos);
   // Con variantes, la API controla el stock de cada una (y suma el carrito): acá no se descuenta
