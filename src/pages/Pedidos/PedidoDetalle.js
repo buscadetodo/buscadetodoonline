@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import pedidosService, { ESTADOS_PEDIDO, textoEntrega, textoFormaPago } from '../../services/pedidosService';
+import pedidosService, {
+  ESTADOS_CERRADOS,
+  ESTADOS_PARA_FLETE,
+  ESTADOS_PEDIDO,
+  textoEntrega,
+  textoFormaPago,
+} from '../../services/pedidosService';
 import { ESTADOS_FLETE, nombreFleteroAsignado } from '../../services/solicitudesFleteService';
 import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
@@ -14,7 +20,7 @@ import { FEATURE_FLETES, FEATURE_RESENAS } from '../../config/features';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { formatearFechaHora } from '../../utils/fechas';
 import { linkWhatsapp } from '../../utils/contacto';
-import { EstadoBadge, ModalCambioEstado } from './comunes';
+import { EstadoBadge, HistorialEstados, MENSAJES_ESTADO_PEDIDO, ModalCambioEstado, ModalEntrega } from './comunes';
 import { NombrePartido } from '../../components/Direcciones/Direcciones';
 import { textoDireccion } from '../../services/compradoresService';
 import { comercioDelPedido, nombreComprador } from './PedidosList';
@@ -26,26 +32,52 @@ const SERVICIOS = { mayorista: mayoristasService, minorista: minoristasService }
 // Mientras el flete esté en estos estados no se puede pedir otro (la API responde 409 flete_en_curso)
 const FLETE_ACTIVO = ['pedida', 'aceptada'];
 
-const MENSAJES_ESTADO = {
-  stock_insuficiente: 'No tenés stock suficiente para confirmarlo. Actualizá el stock o avisale al cliente por mensaje.',
-  transicion_invalida: 'El pedido ya cambió de estado. Recargá la página.',
-  transicion_no_autorizada: 'No podés hacer ese cambio en este pedido.',
+const CANCELAR_COMERCIO = {
+  estado: 'cancelado',
+  boton: 'Cancelar pedido',
+  titulo: '¿Cancelás el pedido?',
+  texto: 'Si ya descontaste el stock, vuelve a sumarse. Contale al cliente qué pasó.',
+  conMotivo: true,
+  motivoObligatorio: true,
+  peligro: true,
 };
 
-// Acciones según quién mira y en qué estado está
-const ACCIONES = {
-  comercio: {
-    enviado: [
-      { estado: 'confirmado', boton: 'Confirmar pedido', titulo: '¿Confirmás el pedido?', texto: 'Se descuenta el stock de los productos y le avisamos al cliente.' },
-      { estado: 'rechazado', boton: 'Rechazar', titulo: '¿Rechazás el pedido?', conMotivo: true, motivoObligatorio: true, peligro: true },
-    ],
-    confirmado: [
-      { estado: 'entregado', boton: 'Marcar como entregado', titulo: '¿Ya lo entregaste?', texto: 'El pedido queda cerrado y el cliente puede dejarte una reseña.' },
-    ],
-  },
-  comprador: {
-    enviado: [{ estado: 'cancelado', boton: 'Cancelar pedido', titulo: '¿Cancelás el pedido?', conMotivo: true, peligro: true }],
-    confirmado: [
+const ENTREGAR = { estado: 'entregado', boton: 'Entregar con código', entrega: true };
+
+/**
+ * Acciones según quién mira, el estado y el tipo de entrega (R-006):
+ * el comercio avanza la preparación; el comprador cancela solo antes de que
+ * se empiece a preparar; `entregado` pide el código del comprador.
+ */
+const accionesDe = (rol, estado, entrega) => {
+  if (rol === 'comercio') {
+    switch (estado) {
+      case 'enviado':
+        return [
+          { estado: 'confirmado', boton: 'Confirmar pedido', titulo: '¿Confirmás el pedido?', texto: 'Se descuenta el stock de los productos y le avisamos al cliente.' },
+          { estado: 'rechazado', boton: 'Rechazar', titulo: '¿Rechazás el pedido?', conMotivo: true, motivoObligatorio: true, peligro: true },
+        ];
+      case 'confirmado':
+        return [{ estado: 'en_preparacion', boton: 'Empezar a prepararlo', titulo: '¿Empezás a preparar el pedido?', texto: 'Le avisamos al cliente. Desde acá ya no lo puede cancelar.' }];
+      case 'en_preparacion':
+        return [
+          entrega === 'retiro'
+            ? { estado: 'listo_para_retirar', boton: 'Listo para retirar', titulo: '¿Ya lo puede pasar a buscar?', texto: 'Le avisamos al cliente que está listo en el local.' }
+            : { estado: 'en_camino', boton: 'Salió a entregar', titulo: '¿El pedido ya salió?', texto: 'Le avisamos al cliente que está en camino.' },
+          CANCELAR_COMERCIO,
+        ];
+      case 'en_camino':
+      case 'listo_para_retirar':
+        return [ENTREGAR, CANCELAR_COMERCIO];
+      default:
+        return [];
+    }
+  }
+  if (estado === 'enviado') {
+    return [{ estado: 'cancelado', boton: 'Cancelar pedido', titulo: '¿Cancelás el pedido?', conMotivo: true, peligro: true }];
+  }
+  if (estado === 'confirmado') {
+    return [
       {
         estado: 'cancelado',
         boton: 'Cancelar pedido',
@@ -54,8 +86,9 @@ const ACCIONES = {
         conMotivo: true,
         peligro: true,
       },
-    ],
-  },
+    ];
+  }
+  return [];
 };
 
 /**
@@ -138,25 +171,35 @@ function PedidoDetalle() {
     opciones.some((o) => `${o.tipo}:${o.id}` === c.clave) ||
     (isAdmin && params.get('como') === 'comercio');
   const rol = esComercio ? 'comercio' : 'comprador';
-  const acciones = ACCIONES[rol][pedido.estado] || [];
+  const acciones = accionesDe(rol, pedido.estado, pedido.entrega);
   const nombreComercio = pedido.comercio_razon_social || pedido.comercio_nombre || pedido.razon_social || comercio?.razon_social || 'el comercio';
   const items = Array.isArray(pedido.items) ? pedido.items : [];
-  const cerrado = ['entregado', 'rechazado', 'cancelado'].includes(pedido.estado);
+  const cerrado = ESTADOS_CERRADOS.includes(pedido.estado);
+  // El código de entrega solo le llega al comprador (R-006)
+  const pin = !esComercio && !cerrado && pedido.pin ? String(pedido.pin) : '';
+  const historial = Array.isArray(pedido.historial) ? pedido.historial : [];
+  const quien = (usuarioId) => {
+    if (usuarioId == null) return '';
+    if (user?.id != null && String(usuarioId) === String(user.id)) return 'Vos';
+    if (pedido.comprador_user_id != null && String(usuarioId) === String(pedido.comprador_user_id)) return 'Cliente';
+    if (pedido.comercio_user_id != null && String(usuarioId) === String(pedido.comercio_user_id)) return 'Comercio';
+    return 'Fletero';
+  };
   const whatsapp = !esComercio && linkWhatsapp(comercio?.whatsapp, `Hola ${nombreComercio}, te escribo por el pedido #${pedido.id} de Buscádetodo.`);
   // GET /pedidos/{id} trae `flete` (la solicitud más reciente) o null (devolución 02/12)
   const flete = FEATURE_FLETES && pedido.flete ? pedido.flete : null;
   const fleteActivo = Boolean(flete && FLETE_ACTIVO.includes(flete.estado));
-  const puedePedirFlete = FEATURE_FLETES && !cerrado && pedido.estado === 'confirmado' && !fleteActivo;
+  const puedePedirFlete = FEATURE_FLETES && ESTADOS_PARA_FLETE.includes(pedido.estado) && !fleteActivo;
   const puedeResenar = FEATURE_RESENAS && !esComercio && pedido.estado === 'entregado' && !resenado && !pedido.resena_id && pedido.tiene_resena !== true;
 
-  const cambiarEstado = async (a, motivo) => {
+  const cambiarEstado = async (a, extra) => {
     try {
-      await pedidosService.cambiarEstado(pedido.id, a.estado, motivo);
+      await pedidosService.cambiarEstado(pedido.id, a.estado, extra);
       setAccion(null);
       toast.success(`Pedido ${ESTADOS_PEDIDO[a.estado]?.texto.toLowerCase() || 'actualizado'}.`);
       await cargar();
     } catch (err) {
-      throw new Error(MENSAJES_ESTADO[codigoDeError(err)] || mensajeDeError(err, 'No se pudo cambiar el estado.'));
+      throw new Error(MENSAJES_ESTADO_PEDIDO[codigoDeError(err)] || mensajeDeError(err, 'No se pudo cambiar el estado.'));
     }
   };
 
@@ -172,6 +215,17 @@ function PedidoDetalle() {
         {ESTADOS_PEDIDO[pedido.estado]?.descripcion}
         {pedido.motivo ? ` · Motivo: ${pedido.motivo}` : ''}
       </p>
+
+      {pin && (
+        <section className="op-tarjeta op-pin" aria-labelledby="pedido-pin">
+          <h2 id="pedido-pin">Tu código de entrega</h2>
+          <span className="op-pin-codigo">{pin}</span>
+          <p className="op-ayuda" style={{ margin: 0 }}>
+            Dáselo a quien te entrega el pedido (el comercio o el fletero) <strong>recién cuando lo tengas en la mano</strong>.
+            Con ese código se cierra la entrega. No lo compartas antes ni por mensaje.
+          </p>
+        </section>
+      )}
 
       <div className="op-detalle">
         <div className="op-columna">
@@ -261,6 +315,13 @@ function PedidoDetalle() {
             <p className="op-ayuda">El pago se arregla entre comprador y comercio: Buscádetodo no cobra.</p>
           </section>
 
+          {historial.length > 0 && (
+            <section className="op-tarjeta" aria-labelledby="pedido-historial">
+              <h2 id="pedido-historial">Seguimiento</h2>
+              <HistorialEstados historial={historial} estados={ESTADOS_PEDIDO} quien={quien} formatearFecha={formatearFechaHora} />
+            </section>
+          )}
+
           {flete && (
             <section className="op-tarjeta" aria-labelledby="pedido-flete">
               <h2 id="pedido-flete">Flete</h2>
@@ -320,10 +381,17 @@ function PedidoDetalle() {
         </div>
       </div>
 
-      {accion && (
+      {accion && accion.entrega && (
+        <ModalEntrega
+          formaPago={pedido.forma_pago}
+          onConfirmar={(datos) => cambiarEstado(accion, datos)}
+          onClose={() => setAccion(null)}
+        />
+      )}
+      {accion && !accion.entrega && (
         <ModalCambioEstado
           {...accion}
-          onConfirmar={(motivo) => cambiarEstado(accion, motivo)}
+          onConfirmar={(motivo) => cambiarEstado(accion, { motivo })}
           onClose={() => setAccion(null)}
         />
       )}
