@@ -4,7 +4,7 @@ import Modal from '../Modal/Modal';
 import Icon from '../Icon/Icon';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { guardarVisto } from '../../utils/vistos';
-import productosService from '../../services/productosService';
+import productosService, { stockDisponible } from '../../services/productosService';
 import mensajeDeError from '../../api/mensajeDeError';
 import { FEATURE_IMAGENES, FEATURE_PEDIDOS, FEATURE_RESENAS } from '../../config/features';
 import ModalDenuncia from '../Resenas/ModalDenuncia';
@@ -80,7 +80,12 @@ function FichaProducto({
   const imagen = variante?.imagen_url || imagenes[Math.min(imagenActiva, imagenes.length - 1)] || '';
   const tramos = [datos.precios, datos.precios_por_cantidad, datos.tramos].find((t) => Array.isArray(t) && t.length > 0);
 
-  const stock = Number(variante?.stock ?? datos.stock) || 0;
+  // Sin opción elegida, el stock de un producto con opciones es la suma de las visibles
+  const stock = variante
+    ? Number(variante.stock) || 0
+    : variantes.length
+      ? variantes.reduce((s, v) => s + (Number(v.stock) || 0), 0)
+      : stockDisponible(datos);
   // Con variantes, la API controla el stock de cada una (y suma el carrito): acá no se descuenta
   const disponible = variantes.length ? stock : Math.max(stock - enCarrito, 0);
   const precio = Number(variante?.precio ?? datos.precio) || 0;

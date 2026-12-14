@@ -21,6 +21,9 @@ const resumenDe = (p) => ({
   descripcion: p.descripcion,
   precio: p.precio,
   stock: p.stock,
+  // Con opciones, la tarjeta usa stock_total (ver stockDisponible)
+  tiene_variantes: p.tiene_variantes,
+  stock_total: p.stock_total,
   imagen_url: p.imagen_url,
   rubro_id: p.rubro_id,
   mayorista_id: p.mayorista_id,

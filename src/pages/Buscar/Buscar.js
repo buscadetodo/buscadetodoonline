@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import productosService from '../../services/productosService';
+import productosService, { stockDisponible } from '../../services/productosService';
 import { useCatalogoComercios } from '../../hooks';
 import { useRubrosPublicos } from '../../hooks/useRubrosPublicos';
 import Icon from '../../components/Icon/Icon';
@@ -136,7 +136,7 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
       const precio = Number(p.precio) || 0;
       if (desde !== null && precio < desde) return false;
       if (hasta !== null && precio > hasta) return false;
-      if (soloStock && !(Number(p.stock) > 0)) return false;
+      if (soloStock && !(stockDisponible(p) > 0)) return false;
       return true;
     });
     if (orden === 'precio_asc') lista = [...lista].sort((a, b) => Number(a.precio) - Number(b.precio));
