@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FEATURE_PEDIDOS, FEATURE_PRODUCTOS } from '../../config/features';
 import pedidosService from '../../services/pedidosService';
 import { useFichaComercial, useMisComercios } from '../../hooks';
-import productosService from '../../services/productosService';
+import productosService, { stockDisponible } from '../../services/productosService';
 import AvisoFichaComercial from '../../components/AvisoFichaComercial/AvisoFichaComercial';
 import Icon from '../../components/Icon/Icon';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
@@ -116,8 +116,8 @@ function PanelVendedor({ tipo }) {
     };
   }, [sinFicha]);
 
-  const sinStock = productos.filter((p) => Number(p.stock) <= 0).length;
-  const unidades = productos.reduce((total, p) => total + Math.max(0, Number(p.stock) || 0), 0);
+  const sinStock = productos.filter((p) => stockDisponible(p) <= 0).length;
+  const unidades = productos.reduce((total, p) => total + Math.max(0, stockDisponible(p)), 0);
   const ultimos = [...productos]
     .sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')) || b.id - a.id)
     .slice(0, ULTIMOS);
@@ -246,7 +246,7 @@ function PanelVendedor({ tipo }) {
             ) : (
               <ul className="panel-lista">
                 {ultimos.map((p) => {
-                  const stock = Number(p.stock) || 0;
+                  const stock = stockDisponible(p);
                   return (
                     <li key={p.id}>
                       <Link to={`/productos/${p.id}/editar`} className="panel-item">

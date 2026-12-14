@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon from '../Icon/Icon';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
+import { stockDisponible } from '../../services/productosService';
 import '../../pages/Dashboards/Paneles.css'; // esqueletos
 import './Tienda.css';
 
@@ -15,7 +16,7 @@ import './Tienda.css';
  * la tarjeta es un botón que abre la ficha; sin él, es solo de muestra.
  */
 function TarjetaProducto({ producto, comercio, onAbrir }) {
-  const stock = Number(producto.stock) || 0;
+  const stock = stockDisponible(producto);
   const pausado = producto.pausado === 'y' || producto.pausado === true;
   // Si la URL de la foto no carga, se muestra el ícono en lugar de la imagen rota
   const [imagenRota, setImagenRota] = useState(false);

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../../components/Toast/Toast';
 import { useMisComercios } from '../../hooks';
 import { useRubrosPublicos } from '../../hooks/useRubrosPublicos';
-import productosService, { estaPausado } from '../../services/productosService';
+import productosService, { estaPausado, stockDisponible } from '../../services/productosService';
 import mensajeDeError from '../../api/mensajeDeError';
 import Icon from '../../components/Icon/Icon';
 import Modal from '../../components/Modal/Modal';
@@ -33,7 +33,7 @@ const ORDENES = [
 
 const estadoDe = (p) => {
   if (estaPausado(p)) return 'pausada';
-  const stock = Number(p.stock) || 0;
+  const stock = stockDisponible(p);
   if (stock === 0) return 'sin-stock';
   if (stock <= POCAS_UNIDADES) return 'pocas';
   return 'activas';
@@ -153,7 +153,7 @@ function ProductosList() {
     });
     const por = {
       recientes: (a, b) => fecha(b) - fecha(a),
-      stock: (a, b) => (Number(a.stock) || 0) - (Number(b.stock) || 0),
+      stock: (a, b) => stockDisponible(a) - stockDisponible(b),
       precio_desc: (a, b) => (Number(b.precio) || 0) - (Number(a.precio) || 0),
       nombre: (a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'),
     };
@@ -316,7 +316,7 @@ function ProductosList() {
                     <span className="publicacion-precio">{formatearPrecio(p.precio)}</span>
                     <span className="publicacion-stock">
                       <span className={`publicacion-estado estado-${e}`}>{ETIQUETA_ESTADO[e]}</span>
-                      <small>{formatearNumero(Number(p.stock) || 0)} u.</small>
+                      <small>{formatearNumero(stockDisponible(p))} u.{Number(p.tiene_variantes) > 0 ? ' entre sus opciones' : ''}</small>
                     </span>
                     <span className="publicacion-acciones">
                       <Link

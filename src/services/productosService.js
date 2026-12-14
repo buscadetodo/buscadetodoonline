@@ -49,6 +49,14 @@ export const buildProductoPayload = (form) => {
   };
 };
 
+/**
+ * Stock que se puede comprar. Con opciones, el `stock` del producto no cuenta:
+ * vale `stock_total` (la suma de las opciones visibles), que manda el listado.
+ * Ej. jugo con su única opción oculta: stock 60, stock_total 0.
+ */
+export const stockDisponible = (p) =>
+  Number(p?.tiene_variantes) > 0 && p?.stock_total != null ? Number(p.stock_total) || 0 : Number(p?.stock) || 0;
+
 /** true si la publicación está pausada (sigue visible, pero no se puede comprar). */
 export const estaPausado = (p) => p?.pausado === 'y' || p?.pausado === true;
 
