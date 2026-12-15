@@ -152,13 +152,24 @@ function CompradorHome() {
         </section>
       )}
 
-      <div className="panel-aviso">
-        <Icon name="cart" />
-        <span>
-          <strong>Pedidos y fletes, próximamente.</strong> Ya podés abrir cada producto y armar tu
-          carrito: queda guardado en este dispositivo hasta que se habiliten los pedidos.
-        </span>
-      </div>
+      {FEATURE_PEDIDOS ? (
+        <div className="panel-aviso">
+          <Icon name="receipt" />
+          <span>
+            <strong>Mandá tu pedido desde el carrito.</strong> Cada comercio lo recibe por separado y lo
+            seguís en <Link to="/pedidos">Mis pedidos</Link>: ahí ves el estado, chateás con el comercio y
+            tenés el código para recibirlo.
+          </span>
+        </div>
+      ) : (
+        <div className="panel-aviso">
+          <Icon name="cart" />
+          <span>
+            <strong>Pedidos y fletes, próximamente.</strong> Ya podés abrir cada producto y armar tu
+            carrito: queda guardado en este dispositivo hasta que se habiliten los pedidos.
+          </span>
+        </div>
+      )}
 
       {productoAbierto && (
         <FichaConCarrito producto={productoAbierto} onClose={() => setProductoAbierto(null)} />
