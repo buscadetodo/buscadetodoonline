@@ -823,3 +823,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.tarjeta-producto-desde {
+  font-size: 0.75em;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}

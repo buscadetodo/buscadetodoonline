@@ -409,3 +409,13 @@
   font-weight: 400;
   color: var(--color-texto-suave);
 }
+
+/* Tramo de precio que rige para la cantidad elegida */
+.ficha-tramos li.activo {
+  color: var(--color-exito, #166534);
+  font-weight: 600;
+}
+
+.ficha-tramo-tuyo {
+  font-size: 0.8rem;
+}

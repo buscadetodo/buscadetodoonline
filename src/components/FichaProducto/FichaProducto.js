@@ -100,6 +100,18 @@ function FichaProducto({
   // El campo admite quedar vacío mientras se escribe; al salir se corrige.
   const [texto, setTexto] = useState(String(cantidad));
 
+  // Precio por cantidad (R-006): rige el tramo más alto alcanzado. Como en el
+  // carrito, cuenta lo que ya hay de este producto más lo que se suma, y el
+  // tramo reemplaza el precio del producto o de la opción (informe de Joaquín
+  // 15/12: la ficha mostraba 5000 con 12 u. y el carrito cobraba 4000).
+  const escalones = (Array.isArray(tramos) ? tramos : [])
+    .map((t) => ({ desde: Number(t.desde_cantidad ?? t.desde ?? t.cantidad_desde) || 0, precio: Number(t.precio) || 0 }))
+    .filter((t) => t.desde > 0 && t.precio > 0)
+    .sort((a, b) => a.desde - b.desde);
+  const unidadesParaTramo = cantidad + (Number(enCarrito) || 0);
+  const tramoActivo = [...escalones].reverse().find((t) => unidadesParaTramo >= t.desde) || null;
+  const precioUnitario = tramoActivo ? tramoActivo.precio : precio;
+
   // Si piden más de lo que hay, se recorta al stock y se avisa (antes se recortaba en silencio)
   const [tope, setTope] = useState('');
   const avisarTope = (pedidas) => {
@@ -220,17 +232,28 @@ function FichaProducto({
           <p className="ficha-minimo">{[datos.marca, datos.modelo].filter(Boolean).join(' · ')}</p>
         )}
         <p className="ficha-precio">
-          {!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? 'Desde ' : ''}
-          {formatearPrecio(!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? datos.precio_desde : precio)}
-          {datos.unidad_venta && <small className="ficha-unidad"> por {datos.unidad_venta}</small>}
+          {escalones.length > 0 ? (
+            // Con tramos se muestra el precio de la cantidad elegida
+            formatearPrecio(precioUnitario)
+          ) : (
+            <>
+              {!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? 'Desde ' : ''}
+              {formatearPrecio(!variante && Number(datos.tiene_variantes) > 0 && datos.precio_desde != null ? datos.precio_desde : precio)}
+            </>
+          )}
+          <small className="ficha-unidad"> por {datos.unidad_venta || 'unidad'}</small>
         </p>
-        {Array.isArray(tramos) && tramos.length > 0 && (
+        {escalones.length > 0 && (
           <ul className="ficha-tramos" aria-label="Precio por cantidad">
-            {tramos.map((t) => (
-              <li key={String(t.desde_cantidad ?? t.desde ?? t.cantidad_desde)}>
-                Desde {formatearNumero(t.desde_cantidad ?? t.desde ?? t.cantidad_desde)} u.: <strong>{formatearPrecio(t.precio)}</strong>
-              </li>
-            ))}
+            {escalones.map((t) => {
+              const activo = tramoActivo?.desde === t.desde;
+              return (
+                <li key={t.desde} className={activo ? 'activo' : ''}>
+                  Desde {formatearNumero(t.desde)} u.: <strong>{formatearPrecio(t.precio)}</strong>
+                  {activo && <span className="ficha-tramo-tuyo"> · tu precio</span>}
+                </li>
+              );
+            })}
           </ul>
         )}
         <p className={`ficha-stock ${sinStock || pausado ? 'sin-stock' : ''}`}>
@@ -318,7 +341,10 @@ function FichaProducto({
                 </button>
               </div>
               <p id={`ficha-subtotal-${producto.id}`} className="ficha-subtotal">
-                Subtotal <strong>{formatearPrecio(precio * cantidad)}</strong>
+                Subtotal <strong>{formatearPrecio(precioUnitario * cantidad)}</strong>
+                {tramoActivo && precioUnitario !== precio && (
+                  <small> ({formatearNumero(cantidad)} × {formatearPrecio(precioUnitario)})</small>
+                )}
               </p>
             </div>
           )}

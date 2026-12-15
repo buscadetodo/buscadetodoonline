@@ -18,6 +18,9 @@ import './Tienda.css';
 function TarjetaProducto({ producto, comercio, onAbrir }) {
   const stock = stockDisponible(producto);
   const pausado = producto.pausado === 'y' || producto.pausado === true;
+  // Con tramos u opciones más baratas, el listado trae precio_desde (el menor)
+  const desde = Number(producto.precio_desde) > 0 && Number(producto.precio_desde) < Number(producto.precio);
+  const precioVisible = desde ? producto.precio_desde : producto.precio;
   // Si la URL de la foto no carga, se muestra el ícono en lugar de la imagen rota
   const [imagenRota, setImagenRota] = useState(false);
   const [urlAnterior, setUrlAnterior] = useState(producto.imagen_url);
@@ -36,7 +39,11 @@ function TarjetaProducto({ producto, comercio, onAbrir }) {
         )}
       </span>
       <span className="tarjeta-producto-cuerpo">
-        <span className="tarjeta-producto-precio">{formatearPrecio(producto.precio)}</span>
+        <span className="tarjeta-producto-precio">
+          {desde && <small className="tarjeta-producto-desde">Desde </small>}
+          {formatearPrecio(precioVisible)}
+          {producto.unidad_venta && <small className="tarjeta-producto-desde"> / {producto.unidad_venta}</small>}
+        </span>
         <span className="tarjeta-producto-nombre">{producto.nombre}</span>
         <span className={`tarjeta-producto-stock ${stock && !pausado ? '' : 'sin-stock'}`}>
           {pausado ? 'Pausada' : stock ? `${formatearNumero(stock)} disponibles` : 'Sin stock'}
@@ -55,7 +62,7 @@ function TarjetaProducto({ producto, comercio, onAbrir }) {
       type="button"
       className="tarjeta-producto"
       onClick={() => onAbrir(producto)}
-      aria-label={`${producto.nombre}, ${formatearPrecio(producto.precio)}${pausado ? ', pausada' : stock ? '' : ', sin stock'}. Ver detalle`}
+      aria-label={`${producto.nombre}, ${desde ? 'desde ' : ''}${formatearPrecio(precioVisible)}${pausado ? ', pausada' : stock ? '' : ', sin stock'}. Ver detalle`}
     >
       {contenido}
     </button>
