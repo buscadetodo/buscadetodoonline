@@ -46,13 +46,15 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
   const max = params.get('max') || '';
   const soloStock = params.get('stock') === '1';
   const orden = params.get('orden') || '';
-  // Zona del visitante (R-005): en /buscar se filtra por los comercios que
-  // llegan a su partido, salvo que pida ver todas (?zona=todas). En la tienda
-  // de un comercio no se filtra.
+  // Zona del visitante: por defecto se ve TODO el país, para poder comparar
+  // precios y disponibilidad entre comercios de cualquier partido y coordinar
+  // retiro o flete (pedido de Joaquín, 15/12). Filtrar por los comercios que
+  // llegan a su partido es opcional (?zona=mia). En la tienda de un comercio
+  // no se filtra.
   const zonaVisitante = useZonaVisitante();
-  const verTodasLasZonas = params.get('zona') === 'todas';
+  const soloMiZona = params.get('zona') === 'mia';
   const hayZona = FEATURE_CONTACTO_UBICACION && !comercioFijo && Boolean(zonaVisitante?.partido_id);
-  const zonaActiva = hayZona && !verTodasLasZonas ? zonaVisitante : null;
+  const zonaActiva = hayZona && soloMiZona ? zonaVisitante : null;
 
   const { rubros, nombreRubro } = useRubrosPublicos();
   const { nombreDe, opciones: comercios } = useCatalogoComercios();
@@ -216,13 +218,13 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
               <Icon name="location" />
               {zonaActiva ? (
                 <>
-                  <span>Comercios que llegan a <strong>{zonaVisitante.texto}</strong></span>
-                  <button type="button" onClick={() => cambiar({ zona: 'todas' })}>Ver todas las zonas</button>
+                  <span>Solo comercios que llegan a <strong>{zonaVisitante.texto}</strong></span>
+                  <button type="button" onClick={() => cambiar({ zona: null })}>Ver todas las zonas</button>
                 </>
               ) : (
                 <>
                   <span>Productos de todas las zonas</span>
-                  <button type="button" onClick={() => cambiar({ zona: null })}>Solo {zonaVisitante.texto}</button>
+                  <button type="button" onClick={() => cambiar({ zona: 'mia' })}>Ver solo los que llegan a {zonaVisitante.texto}</button>
                 </>
               )}
             </p>
