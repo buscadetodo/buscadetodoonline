@@ -20,7 +20,8 @@ import { FEATURE_FLETES, FEATURE_RESENAS } from '../../config/features';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { formatearFechaHora } from '../../utils/fechas';
 import { linkWhatsapp } from '../../utils/contacto';
-import { EstadoBadge, HistorialEstados, MENSAJES_ESTADO_PEDIDO, ModalCambioEstado, ModalEntrega } from './comunes';
+import { EstadoBadge, HistorialEstados, MENSAJES_ESTADO_PEDIDO, ModalCambioEstado, ModalEntrega, textoMotivo } from './comunes';
+import SubirImagen from '../../components/SubirImagen/SubirImagen';
 import { NombrePartido } from '../../components/Direcciones/Direcciones';
 import { textoDireccion } from '../../services/compradoresService';
 import { comercioDelPedido, nombreComprador } from './PedidosList';
@@ -110,6 +111,10 @@ function PedidoDetalle() {
   const [accion, setAccion] = useState(null);
   const [resenar, setResenar] = useState(false);
   const [resenado, setResenado] = useState(false);
+  const [comprobante, setComprobante] = useState('');
+  const [mandandoComprobante, setMandandoComprobante] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const [avisando, setAvisando] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -190,6 +195,44 @@ function PedidoDetalle() {
   const flete = FEATURE_FLETES && pedido.flete ? pedido.flete : null;
   const fleteActivo = Boolean(flete && FLETE_ACTIVO.includes(flete.estado));
   const puedePedirFlete = FEATURE_FLETES && ESTADOS_PARA_FLETE.includes(pedido.estado) && !fleteActivo;
+  // Retiro en el local (corte 15/12): seña con comprobante, vencimiento y "voy en camino"
+  const esRetiro = pedido.entrega === 'retiro';
+  const senaPct = esRetiro ? Number(pedido.sena_porcentaje) || 0 : 0;
+  const montoSena = senaPct ? (Number(pedido.total) * senaPct) / 100 : 0;
+  const puedeMandarComprobante = !esComercio && senaPct > 0 && ['enviado', 'confirmado'].includes(pedido.estado);
+  const puedeAvisarVoy = !esComercio && esRetiro && pedido.estado === 'confirmado';
+
+  const mandarComprobante = async () => {
+    if (!comprobante) return;
+    setMandandoComprobante(true);
+    try {
+      await pedidosService.enviarComprobante(pedido.id, comprobante);
+      setComprobante('');
+      toast.success('Le mandamos el comprobante al comercio.');
+      await cargar();
+    } catch (err) {
+      toast.error(mensajeDeError(err, 'No se pudo mandar el comprobante.'));
+    } finally {
+      setMandandoComprobante(false);
+    }
+  };
+
+  const avisarVoy = async () => {
+    setAvisando(true);
+    try {
+      await pedidosService.voyEnCamino(pedido.id);
+      toast.success(`Le avisamos a ${nombreComercio} que vas a buscar el pedido.`);
+    } catch (err) {
+      toast.error(
+        codigoDeError(err) === 'voy_no_disponible'
+          ? 'Este aviso es solo para retiros confirmados. Recargá la página.'
+          : mensajeDeError(err, 'No se pudo mandar el aviso.')
+      );
+    } finally {
+      setAvisando(false);
+    }
+  };
+
   const puedeResenar = FEATURE_RESENAS && !esComercio && pedido.estado === 'entregado' && !resenado && !pedido.resena_id && pedido.tiene_resena !== true;
 
   const cambiarEstado = async (a, extra) => {
@@ -213,7 +256,7 @@ function PedidoDetalle() {
       </div>
       <p className="op-ayuda" style={{ marginTop: 0 }}>
         {ESTADOS_PEDIDO[pedido.estado]?.descripcion}
-        {pedido.motivo ? ` · Motivo: ${pedido.motivo}` : ''}
+        {pedido.motivo ? ` · Motivo: ${textoMotivo(pedido.motivo)}` : ''}
       </p>
 
       {pin && (
@@ -311,9 +354,57 @@ function PedidoDetalle() {
                 <dd>{textoFormaPago(pedido.forma_pago)}</dd>
               </div>
             </dl>
+            {pedido.retiro_vence && !cerrado && (
+              <p className="op-nota">
+                <Icon name="clock" /> <strong>Retirar antes de:</strong> {formatearFechaHora(pedido.retiro_vence)}.
+                {!esComercio && ' Si no lo pasás a buscar a tiempo, se cancela solo.'}
+              </p>
+            )}
             {pedido.nota && <p className="op-nota"><strong>Nota:</strong> {pedido.nota}</p>}
             <p className="op-ayuda">El pago se arregla entre comprador y comercio: Buscádetodo no cobra.</p>
           </section>
+
+          {senaPct > 0 && (
+            <section className="op-tarjeta" aria-labelledby="pedido-sena">
+              <h2 id="pedido-sena">Seña</h2>
+              <p style={{ marginTop: 0 }}>
+                {esComercio ? 'Pediste' : `${nombreComercio} pide`} una seña del <strong>{senaPct}%</strong>
+                {montoSena > 0 && <> ({formatearPrecio(montoSena)})</>} para preparar el retiro.
+              </p>
+              {pedido.comprobante_url ? (
+                <p className="op-ayuda">
+                  <Icon name="success" />{' '}
+                  <a href={pedido.comprobante_url} target="_blank" rel="noopener noreferrer">Ver comprobante</a>
+                </p>
+              ) : (
+                <p className="op-ayuda">
+                  {esComercio
+                    ? 'Todavía no llegó el comprobante: hasta que llegue no lo podés empezar a preparar.'
+                    : 'Pagá la seña como acuerdes con el comercio y subí el comprobante (foto o captura).'}
+                </p>
+              )}
+              {puedeMandarComprobante && (
+                <div className="op-comprobante">
+                  <SubirImagen
+                    id="pedido-comprobante"
+                    etiqueta={pedido.comprobante_url ? 'Cambiar comprobante' : 'Comprobante'}
+                    value={comprobante}
+                    onChange={setComprobante}
+                    onSubiendo={setSubiendo}
+                    ayuda="JPG, PNG o WEBP de hasta 2 MB."
+                  />
+                  <button
+                    type="button"
+                    className="tienda-btn tienda-btn-primario"
+                    onClick={mandarComprobante}
+                    disabled={!comprobante || subiendo || mandandoComprobante}
+                  >
+                    <Icon name={mandandoComprobante ? 'loading' : 'enviar'} /> Mandar comprobante
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
 
           {historial.length > 0 && (
             <section className="op-tarjeta" aria-labelledby="pedido-historial">
@@ -344,7 +435,7 @@ function PedidoDetalle() {
             </section>
           )}
 
-          {(acciones.length > 0 || whatsapp || puedeResenar || puedePedirFlete) && (
+          {(acciones.length > 0 || whatsapp || puedeResenar || puedePedirFlete || puedeAvisarVoy) && (
             <section className="op-tarjeta" aria-labelledby="pedido-acciones">
               <h2 id="pedido-acciones">Acciones</h2>
               <div className="op-acciones">
@@ -358,6 +449,11 @@ function PedidoDetalle() {
                     {a.boton}
                   </button>
                 ))}
+                {puedeAvisarVoy && (
+                  <button type="button" className="tienda-btn tienda-btn-secundario" onClick={avisarVoy} disabled={avisando}>
+                    <Icon name={avisando ? 'loading' : 'car'} /> Voy en camino a retirarlo
+                  </button>
+                )}
                 {puedeResenar && (
                   <button type="button" className="tienda-btn tienda-btn-primario" onClick={() => setResenar(true)}>
                     <Icon name="star" /> Dejar reseña

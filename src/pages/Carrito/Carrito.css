@@ -511,3 +511,15 @@
 .pedido-campo textarea {
   resize: vertical;
 }
+
+/* Seña y plazo del retiro (R-006, corte 15/12) */
+.pedido-aviso-retiro {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.9rem;
+}

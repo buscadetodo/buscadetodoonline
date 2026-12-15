@@ -379,3 +379,10 @@
   flex-direction: column;
   gap: 0.35rem;
 }
+
+.op-comprobante {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}

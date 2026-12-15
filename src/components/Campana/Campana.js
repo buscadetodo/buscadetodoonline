@@ -14,6 +14,7 @@ const ICONO_TIPO = {
   pedido_estado: 'package',
   pedido_mensaje: 'mensajes',
   flete_aceptado: 'flete',
+  pedido_voy_en_camino: 'car',
 };
 
 /**

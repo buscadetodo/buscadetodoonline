@@ -74,7 +74,11 @@ export const MENSAJES_ESTADO_PEDIDO = {
   pin_incorrecto: 'El código no coincide. Pedíselo de nuevo a quien recibe el pedido.',
   pin_bloqueado: 'Hubo demasiados códigos incorrectos y la entrega quedó bloqueada. Escribile al cliente por mensaje.',
   pago_no_confirmado: 'Confirmá que recibiste el pago para cerrar la entrega.',
+  sena_requerida: 'Pediste seña para los retiros y el cliente todavía no mandó el comprobante. Esperalo, o escribile por mensaje.',
 };
+
+/** Motivo legible (el vencimiento automático guarda `vencido`). */
+export const textoMotivo = (motivo) => (motivo === 'vencido' ? 'Venció el plazo para retirarlo' : motivo);
 
 /**
  * Cerrar la entrega con el código de 4 dígitos que tiene el comprador
@@ -89,7 +93,7 @@ export function ModalEntrega({ formaPago, onConfirmar, onClose }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const pideCobro = formaPago !== 'a_convenir';
-  const cobroObligatorio = formaPago === 'efectivo' || formaPago === 'transferencia';
+  const cobroObligatorio = ['efectivo', 'transferencia', 'debito'].includes(formaPago);
 
   const confirmar = async (e) => {
     e.preventDefault();
@@ -138,7 +142,9 @@ export function ModalEntrega({ formaPago, onConfirmar, onClose }) {
               ? 'Cobré el pago en efectivo'
               : formaPago === 'transferencia'
                 ? 'Recibí la transferencia'
-                : 'Recibí el pago (si era en efectivo o por transferencia)'}
+                : formaPago === 'debito'
+                  ? 'Cobré con tarjeta de débito'
+                  : 'Recibí el pago (si era en efectivo, transferencia o débito)'}
           </label>
         )}
         {error && <p className="zona-error" role="alert"><Icon name="warning" /> {error}</p>}
@@ -169,7 +175,7 @@ export function HistorialEstados({ historial, estados, quien, formatearFecha }) 
           <span className="op-historial-meta">
             {[h.fecha && formatearFecha(h.fecha), quien?.(h.usuario_id)].filter(Boolean).join(' · ')}
           </span>
-          {h.motivo && <span className="op-historial-motivo">“{h.motivo}”</span>}
+          {h.motivo && <span className="op-historial-motivo">“{textoMotivo(h.motivo)}”</span>}
         </li>
       ))}
     </ol>

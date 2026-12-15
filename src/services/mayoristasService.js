@@ -60,6 +60,17 @@ const mayoristasService = {
     return response.data;
   },
 
+  /**
+   * Reglas del retiro en el local (R-006, corte 15/12). Reemplaza las dos
+   * juntas; null apaga cada una. Fuera de rango → 422.
+   *   sena_porcentaje: 1..100 (100 = el total) · retiro_horas: 1..8760 (solo retiro en efectivo)
+   * GET /{tipo}/{id} las devuelve.
+   */
+  setRetiro: async (id, { sena_porcentaje, retiro_horas }) => {
+    const response = await httpClient.put(`/mayoristas/${id}/retiro`, { sena_porcentaje, retiro_horas });
+    return response.data;
+  },
+
   /** Reemplaza todas las zonas de reparto del comercio. */
   setZonas: async (id, partidosIds) => {
     const response = await httpClient.put(`/mayoristas/${id}/zonas`, { partidos_ids: partidosIds });

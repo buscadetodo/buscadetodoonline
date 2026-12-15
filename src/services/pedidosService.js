@@ -27,12 +27,25 @@ import httpClient from '../api/httpClient';
  * `pago_recibido: true` → 400 `pago_no_confirmado` (a_convenir no lo pide).
  * El `pin` solo le llega al comprador (crear y detalle).
  *
+ * Débito (corte 15/12) también exige `pago_recibido: true`.
+ *
+ * Retiro en el local (corte 15/12): si el comercio pide seña
+ * (`sena_porcentaje` en el detalle), el comprador manda el comprobante
+ * (PUT /pedidos/{id}/comprobante, URL https de POST /imagenes/) y sin él
+ * `en_preparacion` responde 400 `sena_requerida`. Con `retiro_horas`, un retiro
+ * en efectivo listo para retirar guarda `retiro_vence` y se cancela solo al
+ * vencer (motivo `vencido`). Dos vencidos bloquean el próximo retiro en
+ * efectivo: 400 `retiro_no_permitido`. "Voy en camino" (POST
+ * /pedidos/{id}/voy-en-camino) es un aviso del comprador en un retiro
+ * confirmado; no cambia el estado (409 `voy_no_disponible` si no corresponde).
+ *
  * El detalle (y crear / cambiar estado) trae `historial` [{ estado, fecha,
  * usuario_id, motivo }]; el listado trae `actualizado`.
  */
 export const FORMAS_PAGO = [
   { valor: 'efectivo', texto: 'Efectivo' },
   { valor: 'transferencia', texto: 'Transferencia' },
+  { valor: 'debito', texto: 'Tarjeta de débito' },
   { valor: 'a_convenir', texto: 'A convenir con el comercio' },
 ];
 
@@ -59,7 +72,7 @@ export const ESTADOS_CERRADOS = ['entregado', 'rechazado', 'cancelado'];
 export const ESTADOS_PARA_FLETE = ['confirmado', 'en_preparacion'];
 
 /** Formas de pago en las que entregar exige confirmar que se cobró. */
-export const PAGO_A_CONFIRMAR = ['efectivo', 'transferencia'];
+export const PAGO_A_CONFIRMAR = ['efectivo', 'transferencia', 'debito'];
 
 export const textoFormaPago = (v) => FORMAS_PAGO.find((f) => f.valor === v)?.texto || v || '—';
 export const textoEntrega = (v) => ENTREGAS.find((e) => e.valor === v)?.texto || v || '—';
@@ -103,6 +116,13 @@ const pedidosService = {
     if (pago_recibido !== undefined) body.pago_recibido = Boolean(pago_recibido);
     return dato((await httpClient.put(`/pedidos/${id}/estado`, body)).data);
   },
+
+  /** Comprobante de la seña: URL https que devolvió POST /imagenes/. */
+  enviarComprobante: async (id, comprobante_url) =>
+    dato((await httpClient.put(`/pedidos/${id}/comprobante`, { comprobante_url })).data),
+
+  /** Aviso del comprador: sale a retirar el pedido. */
+  voyEnCamino: async (id) => dato((await httpClient.post(`/pedidos/${id}/voy-en-camino`)).data),
 
   mensajes: async (id) => lista((await httpClient.get(`/pedidos/${id}/mensajes`)).data),
 
