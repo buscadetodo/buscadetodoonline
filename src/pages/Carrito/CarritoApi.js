@@ -31,6 +31,8 @@ const MENSAJES_PEDIDO = {
   carrito_vacio: 'No quedan productos de este comercio en tu carrito. Recargá la página.',
   item_no_disponible: 'Algún producto ya no tiene stock suficiente. Revisá las cantidades y probá de nuevo.',
   pedido_minimo_no_alcanzado: 'Todavía no llegás al pedido mínimo de este comercio.',
+  retiro_no_permitido:
+    'Tenés dos retiros en efectivo que no pasaste a buscar a tiempo, así que no podés pedir otro retiro pagando en efectivo. Elegí transferencia, débito o "a convenir", o pedilo con envío.',
   producto_pausado: 'Un producto de este pedido está pausado por el comercio. Sacalo del carrito para mandar el pedido.',
 };
 
@@ -306,7 +308,16 @@ function CarritoApi() {
                     <button
                       type="button"
                       className="tienda-btn tienda-btn-primario carrito-copiar"
-                      onClick={() => setEnviando({ ...g, nombre, retiro })}
+                      onClick={() =>
+                        setEnviando({
+                          ...g,
+                          nombre,
+                          retiro,
+                          // Reglas del retiro del comercio (corte 15/12)
+                          sena_porcentaje: Number(datos.sena_porcentaje) || 0,
+                          retiro_horas: Number(datos.retiro_horas) || 0,
+                        })
+                      }
                       disabled={falta > 0 || cargando || hayNoDisponibles || g.items.some((i) => i.id in pendientes || ocupado === i.id)}
                       title={
                         falta > 0
@@ -542,6 +553,27 @@ function ModalEnviarPedido({ grupo, onClose, onEnviado }) {
           ))}
           <small>El pago lo arreglás directamente con el comercio: Buscádetodo no cobra.</small>
         </fieldset>
+
+        {entrega === 'retiro' && (grupo.sena_porcentaje > 0 || (grupo.retiro_horas > 0 && formaPago === 'efectivo')) && (
+          <p className="pedido-aviso-retiro" role="note">
+            <Icon name="warning" />{' '}
+            <span>
+              {grupo.sena_porcentaje > 0 && (
+                <>
+                  {grupo.nombre} pide una seña del <strong>{grupo.sena_porcentaje}%</strong>
+                  {' '}({formatearPrecio((grupo.subtotal * grupo.sena_porcentaje) / 100)} aprox.) para preparar el retiro. Después de
+                  mandar el pedido, subí el comprobante desde el pedido.{' '}
+                </>
+              )}
+              {grupo.retiro_horas > 0 && formaPago === 'efectivo' && (
+                <>
+                  Pagando en efectivo tenés <strong>{formatearNumero(grupo.retiro_horas)} h</strong> para retirarlo desde que esté listo; si
+                  no, se cancela solo.
+                </>
+              )}
+            </span>
+          </p>
+        )}
 
         <div className="pedido-campo">
           <label htmlFor="pedido-nota">Nota para el comercio</label>

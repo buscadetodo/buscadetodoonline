@@ -13,7 +13,7 @@ import SubirImagen from '../../components/SubirImagen/SubirImagen';
 import mensajeDeError from '../../api/mensajeDeError';
 import useAuth from '../../hooks/useAuth';
 import { esAdmin } from '../../config/roles';
-import { FEATURE_CONTACTO_UBICACION } from '../../config/features';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_PEDIDOS } from '../../config/features';
 import { CUIT_AYUDA, esCuitValido, errorTextoConHtml, normalizarCuit } from '../../utils/validaciones';
 import { esWhatsappValido, payloadContacto } from '../../utils/contacto';
 import Icon from '../../components/Icon/Icon';
@@ -105,6 +105,10 @@ function ComercioForm({ tipo }) {
   const [error, setError] = useState(null);
   const [formData, setFormData] = useState(VACIO);
   const [zonas, setZonas] = useState([]);
+  // Reglas del retiro en el local (R-006, corte 15/12). '' = apagada. Se
+  // guardan aparte (PUT /{tipo}/{id}/retiro) y solo si cambiaron.
+  const [retiro, setRetiro] = useState({ sena: '', horas: '' });
+  const [retiroInicial, setRetiroInicial] = useState({ sena: '', horas: '' });
 
   useEffect(() => {
     // Los rubros los carga SelectRubro por su cuenta.
@@ -125,6 +129,12 @@ function ComercioForm({ tipo }) {
           if (datos[k] !== null && datos[k] !== undefined) limpio[k] = datos[k];
         });
         setFormData(limpio);
+        const reglas = {
+          sena: datos.sena_porcentaje != null ? String(datos.sena_porcentaje) : '',
+          horas: datos.retiro_horas != null ? String(datos.retiro_horas) : '',
+        };
+        setRetiro(reglas);
+        setRetiroInicial(reglas);
         if (FEATURE_CONTACTO_UBICACION) {
           const z = await config.servicio.getZonas(id).catch(() => null);
           if (z) setZonas(lista(z).map((x) => ({ partido_id: Number(x.partido_id), partido: x.partido, provincia_id: x.provincia_id })));
@@ -183,6 +193,26 @@ function ComercioForm({ tipo }) {
       Object.assign(datos, payloadContacto(formData));
     }
 
+    // Con retiro apagado, las reglas se apagan también
+    const conRetiro = formData.retiro_en_local === 'y';
+    const reglas = {
+      sena_porcentaje: conRetiro && retiro.sena !== '' ? Number(retiro.sena) : null,
+      retiro_horas: conRetiro && retiro.horas !== '' ? Number(retiro.horas) : null,
+    };
+    if (reglas.sena_porcentaje !== null && !(Number.isInteger(reglas.sena_porcentaje) && reglas.sena_porcentaje >= 1 && reglas.sena_porcentaje <= 100)) {
+      setError('La seña es un porcentaje entero de 1 a 100 (100 = el total), o dejala vacía.');
+      return;
+    }
+    if (reglas.retiro_horas !== null && !(Number.isInteger(reglas.retiro_horas) && reglas.retiro_horas >= 1 && reglas.retiro_horas <= 8760)) {
+      setError('El plazo para retirar es un número entero de horas, de 1 a 8760 (un año), o dejalo vacío.');
+      return;
+    }
+    const inicial = {
+      sena_porcentaje: retiroInicial.sena !== '' ? Number(retiroInicial.sena) : null,
+      retiro_horas: retiroInicial.horas !== '' ? Number(retiroInicial.horas) : null,
+    };
+    const cambioRetiro = reglas.sena_porcentaje !== inicial.sena_porcentaje || reglas.retiro_horas !== inicial.retiro_horas;
+
     try {
       setLoading(true);
 
@@ -200,6 +230,14 @@ function ComercioForm({ tipo }) {
           await config.servicio.setZonas(idGuardado, zonas.map((z) => Number(z.partido_id)));
         } catch (err) {
           toast.error(mensajeDeError(err, 'Se guardaron los datos, pero no las zonas de reparto. Probá editarlas de nuevo.'));
+        }
+      }
+
+      if (FEATURE_PEDIDOS && idGuardado && cambioRetiro) {
+        try {
+          await config.servicio.setRetiro(idGuardado, reglas);
+        } catch (err) {
+          toast.error(mensajeDeError(err, 'Se guardaron los datos, pero no la seña ni el plazo de retiro. Probá editarlos de nuevo.'));
         }
       }
 
@@ -423,6 +461,51 @@ function ComercioForm({ tipo }) {
               </div>
             </div>
           </div>
+
+          {FEATURE_PEDIDOS && formData.retiro_en_local === 'y' && (
+            <div className="form-section">
+              <h3>Reglas del retiro en el local</h3>
+              <p className="form-hint">
+                Opcionales. Vacías, el retiro funciona como siempre.
+              </p>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="sena_porcentaje">Seña para reservar (%)</label>
+                  <input
+                    id="sena_porcentaje"
+                    type="number"
+                    min="1"
+                    max="100"
+                    step="1"
+                    value={retiro.sena}
+                    onChange={(e) => setRetiro((r) => ({ ...r, sena: e.target.value }))}
+                    className="form-input"
+                    placeholder="Sin seña"
+                  />
+                  <small className="form-hint">
+                    El cliente te manda el comprobante desde el pedido y no lo podés empezar a preparar sin él. 100 = el total.
+                  </small>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="retiro_horas">Plazo para retirar (horas)</label>
+                  <input
+                    id="retiro_horas"
+                    type="number"
+                    min="1"
+                    max="8760"
+                    step="1"
+                    value={retiro.horas}
+                    onChange={(e) => setRetiro((r) => ({ ...r, horas: e.target.value }))}
+                    className="form-input"
+                    placeholder="Sin plazo"
+                  />
+                  <small className="form-hint">
+                    Solo para retiros en efectivo: si no lo pasan a buscar a tiempo desde que está listo, se cancela solo y vuelve el stock.
+                  </small>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="form-actions">
             <button type="button" onClick={volver} className="btn btn-secondary">
