@@ -24,8 +24,15 @@ const CANTIDAD = 12;
 const CLAVE_CATALOGO = 'buscadetodo-catalogo-publico';
 const VIGENCIA_CATALOGO_MS = 24 * 60 * 60 * 1000; // un día
 
-/** Partido por el que se filtra la home ('' = todo el país). */
-const partidoDe = (zona) => (FEATURE_CONTACTO_UBICACION && zona?.partido_id ? String(zona.partido_id) : '');
+/**
+ * Partido por el que se filtra la home ('' = todo el país). Desde el 15/12 la
+ * home muestra todo el país, igual que /buscar: el comprador tiene que poder
+ * comparar comercios de cualquier partido. Se deja la constante para volver a
+ * filtrar si hiciera falta.
+ */
+const FILTRAR_HOME_POR_ZONA = false;
+const partidoDe = (zona) =>
+  FILTRAR_HOME_POR_ZONA && FEATURE_CONTACTO_UBICACION && zona?.partido_id ? String(zona.partido_id) : '';
 
 function leerCatalogoGuardado() {
   try {
@@ -198,7 +205,7 @@ function Home() {
             <h2 id="home-productos-titulo" className="home-seccion-titulo">
               {partido && !todasLasZonas ? `Productos que llegan a ${zona.texto}` : 'Últimos productos publicados'}
             </h2>
-            <Link to={todasLasZonas ? '/buscar?zona=todas' : '/buscar'} className="home-ver-todos">Ver todos</Link>
+            <Link to={partido && !todasLasZonas ? '/buscar?zona=mia' : '/buscar'} className="home-ver-todos">Ver todos</Link>
           </div>
           {partido && todasLasZonas && !cargando && productos.length > 0 && (
             <p className="home-aviso-zona">

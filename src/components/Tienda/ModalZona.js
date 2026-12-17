@@ -79,7 +79,7 @@ function ModalZona({ onClose }) {
 
       {FEATURE_CONTACTO_UBICACION ? (
         <>
-          <p>Te mostramos los productos de los comercios que reparten en tu partido o tienen local ahí.</p>
+          <p>Siempre ves los productos de todo el país. Con tu zona, en la búsqueda podés quedarte solo con los comercios que reparten en tu partido o tienen local ahí.</p>
           <form onSubmit={guardarZona} className="zona-form zona-form-catalogo">
             <SelectorZona
               idBase="zona-visitante"
