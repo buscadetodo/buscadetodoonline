@@ -149,6 +149,27 @@
   overflow-wrap: anywhere;
 }
 
+/* "Abierto ahora" / "Cerrado" debajo del horario */
+.tienda-datos .tienda-abierto {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.tienda-datos .tienda-abierto.si {
+  background: var(--color-exito-suave);
+  color: var(--color-exito);
+}
+
+.tienda-datos .tienda-abierto.no {
+  background: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
 .tienda-descripcion {
   margin: 0;
   padding: 0 1.5rem 1.25rem;

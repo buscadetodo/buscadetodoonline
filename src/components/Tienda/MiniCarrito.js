@@ -7,7 +7,8 @@ import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import './Tienda.css';
 
 /**
- * Ícono del carrito con la cantidad de unidades y un desplegable con lo que
+ * Ícono del carrito con la cantidad de productos distintos (no de unidades:
+ * en un pedido mayorista se satura enseguida) y un desplegable con lo que
  * tiene guardado. El carrito viene de CarritoContext (API o navegador).
  */
 function MiniCarrito() {
@@ -15,6 +16,7 @@ function MiniCarrito() {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef(null);
   const { items, unidades, total } = useCarrito();
+  const productos = items.length;
 
   // Cerrar con Escape o clic afuera
   useEffect(() => {
@@ -38,10 +40,14 @@ function MiniCarrito() {
         onClick={() => setAbierto((a) => !a)}
         aria-expanded={abierto}
         aria-haspopup="dialog"
-        aria-label={unidades ? `Carrito: ${unidades} unidades` : 'Carrito vacío'}
+        aria-label={
+          productos
+            ? `Carrito: ${productos} ${productos === 1 ? 'producto' : 'productos'} (${unidades} ${unidades === 1 ? 'unidad' : 'unidades'})`
+            : 'Carrito vacío'
+        }
       >
         <Icon name="cart" />
-        {unidades > 0 && <span className="mini-carrito-contador">{unidades > 99 ? '99+' : unidades}</span>}
+        {productos > 0 && <span className="mini-carrito-contador">{productos > 99 ? '99+' : productos}</span>}
       </button>
 
       {abierto && (

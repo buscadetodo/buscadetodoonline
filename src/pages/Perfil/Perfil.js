@@ -16,7 +16,7 @@ import mensajeDeError from '../../api/mensajeDeError';
 function Perfil() {
   const navigate = useNavigate();
   // /dashboard es adminOnly: para un usuario comun hay que volver a su propio panel
-  const { panelUrl } = usePerfilActivo();
+  const { panelUrl, perfiles } = usePerfilActivo();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -287,9 +287,16 @@ function Perfil() {
               </div>
 
               <div className="info-card">
-                <span className="info-label">Rol</span>
+                {/* Los perfiles que tiene habilitados, no el rol técnico "Usuario" */}
+                <span className="info-label">Perfiles activos</span>
                 <span className="info-value">
-                  {Number(formData.id_rol) === ROL_ADMIN ? 'Administrador' : 'Usuario'}
+                  {Number(formData.id_rol) === ROL_ADMIN
+                    ? 'Administrador'
+                    : perfiles
+                        .map((p) => p.perfil)
+                        .filter(Boolean)
+                        .map((n) => n.charAt(0).toUpperCase() + n.slice(1).toLowerCase())
+                        .join(', ') || 'Todavía ninguno'}
                 </span>
               </div>
             </div>

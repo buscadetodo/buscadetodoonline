@@ -4,7 +4,7 @@ import mayoristasService from '../../services/mayoristasService';
 import minoristasService from '../../services/minoristasService';
 import { useMisComercios } from '../../hooks';
 import { useRubrosPublicos } from '../../hooks/useRubrosPublicos';
-import { cargarCatalogosAtencion, textoDias, textoHorario } from '../../utils/atencion';
+import { abiertoAhora, cargarCatalogosAtencion, textoDias, textoHorario } from '../../utils/atencion';
 import { formatearPrecio } from '../../utils/formato';
 import { compartirLink } from '../../utils/compartir';
 import Icon from '../../components/Icon/Icon';
@@ -121,6 +121,8 @@ function TiendaComercio() {
   const minimo = Number(comercio.pedido_minimo) || 0;
   const horario = textoHorario(comercio, catalogos);
   const dias = textoDias(comercio, catalogos);
+  // Se calcula al dibujar: alcanza con la hora de cuando se abrió la tienda
+  const abierto = abiertoAhora(comercio, catalogos);
   const retiro = comercio.retiro_en_local === 'y';
 
   const compartir = async () => {
@@ -139,7 +141,14 @@ function TiendaComercio() {
   const datos = [
     { icono: 'money', titulo: 'Pedido mínimo', valor: minimo > 0 ? formatearPrecio(minimo) : 'Sin mínimo' },
     { icono: 'local', titulo: 'Retiro en el local', valor: retiro ? 'Sí' : 'No' },
-    horario && { icono: 'clock', titulo: 'Horario', valor: horario },
+    horario && {
+      icono: 'clock',
+      titulo: 'Horario',
+      valor: horario,
+      extra: abierto !== null && (
+        <span className={`tienda-abierto ${abierto ? 'si' : 'no'}`}>{abierto ? 'Abierto ahora' : 'Cerrado'}</span>
+      ),
+    },
     dias && { icono: 'calendar', titulo: 'Días de atención', valor: dias },
   ].filter(Boolean);
 
@@ -183,6 +192,7 @@ function TiendaComercio() {
               <span>
                 <small>{d.titulo}</small>
                 <strong>{d.valor}</strong>
+                {d.extra}
               </span>
             </li>
           ))}

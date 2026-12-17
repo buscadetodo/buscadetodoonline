@@ -10,11 +10,31 @@ import PerfilSelector from '../PerfilSelector/PerfilSelector';
 import { EVENTO_UBICACION, leerUbicacion } from '../../utils/ubicacion';
 import BuscadorInteligente from './BuscadorInteligente';
 import MiniCarrito from './MiniCarrito';
-import { FEATURE_CONTACTO_UBICACION, FEATURE_PEDIDOS } from '../../config/features';
+import Campana from '../Campana/Campana';
+import { FEATURE_CONTACTO_UBICACION, FEATURE_NOTIFICACIONES, FEATURE_PEDIDOS } from '../../config/features';
 import ModalZona from './ModalZona';
 import './Tienda.css';
 
 const RUBROS_EN_BARRA = 6;
+
+// Mismo corte que en Tienda.css: debajo, los íconos van en la fila 1
+const CONSULTA_MOVIL = '(max-width: 640px)';
+
+/**
+ * true en el celular. La campana va en un solo lugar (fila 1 o fila 2) para
+ * que no haya dos copias preguntando el contador a la vez.
+ */
+function useEsMovil() {
+  const [movil, setMovil] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(CONSULTA_MOVIL).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(CONSULTA_MOVIL);
+    if (!mq) return undefined;
+    const cambio = () => setMovil(mq.matches);
+    mq.addEventListener?.('change', cambio);
+    return () => mq.removeEventListener?.('change', cambio);
+  }, []);
+  return Boolean(movil);
+}
 
 /** Acceso directo a "Mis pedidos", al lado del carrito, para seguir lo que se compró. */
 function AccesoMisPedidos() {
@@ -50,6 +70,9 @@ function EncabezadoTienda() {
 
   const inicio = isAuthenticated ? panelUrl : '/';
   const verPedidos = isAuthenticated && FEATURE_PEDIDOS;
+  // La campana también para el comprador (reporte de Joaquín, 17/12)
+  const verCampana = isAuthenticated && FEATURE_NOTIFICACIONES;
+  const esMovil = useEsMovil();
 
   return (
     <header className="encabezado-tienda">
@@ -62,6 +85,7 @@ function EncabezadoTienda() {
 
         <div className="encabezado-carrito-movil">
           {verPedidos && <AccesoMisPedidos />}
+          {verCampana && esMovil && <Campana />}
           <MiniCarrito />
         </div>
       </div>
@@ -95,6 +119,7 @@ function EncabezadoTienda() {
           )}
           <div className="encabezado-carrito-escritorio">
             {verPedidos && <AccesoMisPedidos />}
+            {verCampana && !esMovil && <Campana />}
             <MiniCarrito />
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import productosService, { stockDisponible } from '../../services/productosService';
+import productosService, { estaPausado, stockDisponible } from '../../services/productosService';
 import { useCatalogoComercios } from '../../hooks';
 import { useRubrosPublicos } from '../../hooks/useRubrosPublicos';
 import Icon from '../../components/Icon/Icon';
@@ -141,6 +141,13 @@ export function ListadoProductos({ comercioFijo = '', titulo: tituloFijo = '' })
     });
     if (orden === 'precio_asc') lista = [...lista].sort((a, b) => Number(a.precio) - Number(b.precio));
     if (orden === 'precio_desc') lista = [...lista].sort((a, b) => Number(b.precio) - Number(a.precio));
+    // Sin un orden elegido, lo que no se puede comprar (sin stock o pausado)
+    // va al final, sin cambiar el orden de la API dentro de cada grupo. Es
+    // sobre lo ya cargado: al traer más, lo nuevo con stock queda arriba.
+    if (!orden) {
+      const comprable = (p) => stockDisponible(p) > 0 && !estaPausado(p);
+      lista = [...lista.filter(comprable), ...lista.filter((p) => !comprable(p))];
+    }
     return lista;
   }, [productos, min, max, soloStock, orden]);
 

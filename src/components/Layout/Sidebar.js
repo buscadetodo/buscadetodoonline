@@ -13,7 +13,11 @@ function Sidebar({ onNavigate }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { panelUrl, sinNingunPerfil } = usePerfilActivo();
+  const { panelUrl, sinNingunPerfil, perfilActivo } = usePerfilActivo();
+  // Con el perfil transportista el menú queda en lo de todos los días
+  // (reporte de Joaquín, 17/12): publicaciones, pedidos y mayoristas son
+  // de comprador o comercio.
+  const esTransportista = perfilActivo?.perfil?.toLowerCase() === 'transportista';
   const { tiposFaltantes } = useFichaComercial();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -61,12 +65,12 @@ function Sidebar({ onNavigate }) {
     { path: panelUrl, icon: 'home', label: 'Inicio' },
     ...(altaPendiente ? [altaPendiente] : []),
     // El catálogo solo se alcanzaba desde las tarjetas del panel
-    { path: '/productos', icon: 'package', label: 'Mis publicaciones', feature: FEATURE_PRODUCTOS },
-    { path: '/pedidos', icon: 'receipt', label: 'Pedidos', feature: FEATURE_PEDIDOS },
+    { path: '/productos', icon: 'package', label: 'Mis publicaciones', feature: FEATURE_PRODUCTOS, ocultarTransportista: true },
+    { path: '/pedidos', icon: 'receipt', label: 'Pedidos', feature: FEATURE_PEDIDOS, ocultarTransportista: true },
     { path: '/solicitudes-flete', icon: 'flete', label: 'Fletes', feature: FEATURE_FLETES },
-    { path: '/mayoristas', icon: 'mayorista', label: 'Explorar mayoristas' },
+    { path: '/mayoristas', icon: 'mayorista', label: 'Explorar mayoristas', ocultarTransportista: true },
     { path: '/perfil', icon: 'settings', label: 'Mi Perfil' },
-  ];
+  ].filter((item) => !(esTransportista && item.ocultarTransportista));
 
   const menuItems = (esAdmin(user) ? adminMenu : userMenu).filter(
     (item) => item.feature !== false

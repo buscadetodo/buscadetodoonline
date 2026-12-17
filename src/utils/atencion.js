@@ -46,3 +46,60 @@ export function textoDias(comercio, cat) {
   if (!desde || !hasta) return '';
   return desde === hasta ? desde : `${desde} a ${hasta}`;
 }
+
+const ZONA_AR = 'America/Argentina/Buenos_Aires';
+const DIA_EN = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+
+/** Hora "08:00" → 8, o null. */
+const aHora = (texto) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(texto || '');
+  return m ? Number(m[1]) + Number(m[2]) / 60 : null;
+};
+
+/** Día 1–7 (lunes a domingo) de un id del catálogo. */
+const aDia = (id, cat) => {
+  const nombre = cat?.dias?.[id];
+  const i = nombre ? DIAS.indexOf(nombre) : -1;
+  if (i >= 0) return i + 1;
+  const n = Number(id);
+  return n >= 1 && n <= 7 ? n : null;
+};
+
+/** Día (1–7) y hora decimal de ahora en Argentina. */
+function ahoraEnArgentina(fecha) {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONA_AR,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(fecha)
+      .map((p) => [p.type, p.value])
+  );
+  return { dia: DIA_EN[partes.weekday], hora: Number(partes.hour) + Number(partes.minute) / 60 };
+}
+
+/**
+ * ¿El comercio está abierto ahora, según su horario y días de atención (hora
+ * de Argentina)? true / false, o null si faltan datos. Soporta rangos que dan
+ * la vuelta ("Viernes a Lunes", "20:00 a 02:00": lo de después de medianoche
+ * cuenta como del día anterior).
+ */
+export function abiertoAhora(comercio, cat, fecha = new Date()) {
+  const desde = aHora(cat?.horas?.[comercio?.hora_desde_id] || horaPorDefecto(comercio?.hora_desde_id));
+  const hasta = aHora(cat?.horas?.[comercio?.hora_hasta_id] || horaPorDefecto(comercio?.hora_hasta_id));
+  const diaDesde = aDia(comercio?.atencion_dia_desde_id, cat);
+  const diaHasta = aDia(comercio?.atencion_dia_hasta_id, cat);
+  if (desde === null || hasta === null || !diaDesde || !diaHasta || desde === hasta) return null;
+
+  const enRangoDias = (d) => (diaDesde <= diaHasta ? d >= diaDesde && d <= diaHasta : d >= diaDesde || d <= diaHasta);
+  const { dia, hora } = ahoraEnArgentina(fecha);
+
+  if (desde < hasta) return enRangoDias(dia) && hora >= desde && hora < hasta;
+  // Pasa la medianoche: de `desde` a 24 es de hoy; de 0 a `hasta`, de ayer
+  if (hora >= desde) return enRangoDias(dia);
+  if (hora < hasta) return enRangoDias(dia === 1 ? 7 : dia - 1);
+  return false;
+}
