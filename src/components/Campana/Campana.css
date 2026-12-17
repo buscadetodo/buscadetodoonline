@@ -23,6 +23,31 @@
   background: rgba(20, 124, 255, 0.08);
 }
 
+/* En el encabezado oscuro de la tienda, como el carrito */
+.encabezado-tienda .campana-boton {
+  width: auto;
+  height: auto;
+  padding: 0.2rem;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 1.45rem;
+}
+
+.encabezado-tienda .campana-boton:hover,
+.encabezado-tienda .campana-boton[aria-expanded='true'] {
+  background: none;
+  color: var(--color-acento-sobre-oscuro);
+}
+
+.encabezado-tienda .campana-boton:focus-visible {
+  outline: 2px solid #fff;
+}
+
+.encabezado-tienda .campana-contador {
+  top: -0.2rem;
+  right: -0.45rem;
+}
+
 .campana-contador {
   position: absolute;
   top: 0.1rem;
@@ -47,6 +72,7 @@
   max-height: 70vh;
   overflow-y: auto;
   background: #fff;
+  color: var(--color-texto);
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   z-index: 1100;
