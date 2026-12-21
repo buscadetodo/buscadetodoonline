@@ -52,3 +52,26 @@ export function payloadContacto(form) {
     codigo_postal: texto(form.codigo_postal),
   };
 }
+
+/**
+ * Dirección del local (R-008, S.1) de una ficha o de los campos `comercio_*`
+ * de un pedido con retiro. `prefijo` = 'comercio_' para el pedido.
+ * Devuelve { calle: "Av. Gaspar Campos 1450", zona: "José C. Paz, Buenos Aires", referencia } o null sin calle.
+ */
+export function direccionLocal(datos = {}, prefijo = '') {
+  const v = (k) => String(datos?.[`${prefijo}${k}`] ?? '').trim();
+  const calle = [v('direccion_calle'), v('direccion_altura')].filter(Boolean).join(' ');
+  if (!v('direccion_calle')) return null;
+  return {
+    calle,
+    zona: textoUbicacion({ localidad: v('localidad'), partido: v('partido'), provincia: v('provincia') }),
+    referencia: v('direccion_referencia'),
+  };
+}
+
+/** Link de Google Maps que busca la dirección como texto (no pide clave ni coordenadas). */
+export function linkComoLlegar(dir) {
+  if (!dir?.calle) return '';
+  const consulta = [dir.calle, dir.zona, 'Argentina'].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
+}

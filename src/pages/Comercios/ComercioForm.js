@@ -72,6 +72,10 @@ const VACIO = {
   partido_id: '',
   localidad: '',
   codigo_postal: '',
+  // R-008 (S.1): dirección del local, para los pedidos con retiro
+  direccion_calle: '',
+  direccion_altura: '',
+  direccion_referencia: '',
 };
 
 const lista = (resp) => {
@@ -167,6 +171,11 @@ function ComercioForm({ tipo }) {
     // Un registro viejo puede traer el CUIT con guiones: se limpia al enviar.
     datos.cuit = normalizarCuit(formData.cuit);
     datos.logo_url = String(formData.logo_url || '').trim() || null;
+    // El PUT reemplaza la ficha: si no se mandan, la API los deja en null
+    const texto = (v) => String(v ?? '').trim() || null;
+    datos.direccion_calle = texto(formData.direccion_calle);
+    datos.direccion_altura = texto(formData.direccion_altura);
+    datos.direccion_referencia = texto(formData.direccion_referencia);
 
     if (!esCuitValido(datos.cuit)) {
       setError(`CUIT inválido (${CUIT_AYUDA})`);
@@ -174,7 +183,14 @@ function ComercioForm({ tipo }) {
     }
     const errorHtml = errorTextoConHtml(
       { ...datos, localidad: formData.localidad },
-      { razon_social: 'La razón social', descripcion: 'La descripción', localidad: 'La localidad' }
+      {
+        razon_social: 'La razón social',
+        descripcion: 'La descripción',
+        localidad: 'La localidad',
+        direccion_calle: 'La calle',
+        direccion_altura: 'La altura',
+        direccion_referencia: 'La referencia',
+      }
     );
     if (errorHtml) {
       setError(errorHtml);
@@ -355,6 +371,55 @@ function ComercioForm({ tipo }) {
               />
             </div>
           )}
+
+          <div className="form-section">
+            <h3>Dirección del local</h3>
+            <p className="form-hint">
+              Opcional. Se ve en tu tienda y en los pedidos con retiro, con un botón para llegar con Google Maps.
+            </p>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="direccion_calle">Calle</label>
+                <input
+                  id="direccion_calle"
+                  name="direccion_calle"
+                  type="text"
+                  value={formData.direccion_calle}
+                  onChange={handleChange}
+                  className="form-input"
+                  placeholder="Ej.: Av. Gaspar Campos"
+                  maxLength={150}
+                  autoComplete="address-line1"
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="direccion_altura">Altura</label>
+                <input
+                  id="direccion_altura"
+                  name="direccion_altura"
+                  type="text"
+                  value={formData.direccion_altura}
+                  onChange={handleChange}
+                  className="form-input"
+                  placeholder="Ej.: 1450"
+                  maxLength={20}
+                />
+              </div>
+            </div>
+            <div className="form-group">
+              <label htmlFor="direccion_referencia">Referencia para llegar</label>
+              <input
+                id="direccion_referencia"
+                name="direccion_referencia"
+                type="text"
+                value={formData.direccion_referencia}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="Ej.: Portón gris de carga"
+                maxLength={150}
+              />
+            </div>
+          </div>
 
           {FEATURE_CONTACTO_UBICACION && (
             <div className="form-section">

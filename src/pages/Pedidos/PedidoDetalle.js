@@ -19,7 +19,8 @@ import mensajeDeError, { codigoDeError } from '../../api/mensajeDeError';
 import { FEATURE_FLETES, FEATURE_RESENAS } from '../../config/features';
 import { formatearNumero, formatearPrecio } from '../../utils/formato';
 import { formatearFechaHora } from '../../utils/fechas';
-import { linkWhatsapp } from '../../utils/contacto';
+import { direccionLocal, linkComoLlegar, linkWhatsapp } from '../../utils/contacto';
+import { textoDias, textoHorario } from '../../utils/atencion';
 import { EstadoBadge, HistorialEstados, MENSAJES_ESTADO_PEDIDO, ModalCambioEstado, ModalEntrega, textoMotivo } from './comunes';
 import SubirImagen from '../../components/SubirImagen/SubirImagen';
 import { NombrePartido } from '../../components/Direcciones/Direcciones';
@@ -201,6 +202,19 @@ function PedidoDetalle() {
   const montoSena = senaPct ? (Number(pedido.total) * senaPct) / 100 : 0;
   const puedeMandarComprobante = !esComercio && senaPct > 0 && ['enviado', 'confirmado'].includes(pedido.estado);
   const puedeAvisarVoy = !esComercio && esRetiro && pedido.estado === 'confirmado';
+  // Dónde se retira (R-008, S.1): la API manda la ficha actual del comercio con prefijo comercio_
+  const local = esRetiro ? direccionLocal(pedido, 'comercio_') : null;
+  const atencionLocal = esRetiro
+    ? {
+        hora_desde_id: pedido.comercio_hora_desde_id,
+        hora_hasta_id: pedido.comercio_hora_hasta_id,
+        atencion_dia_desde_id: pedido.comercio_atencion_dia_desde_id,
+        atencion_dia_hasta_id: pedido.comercio_atencion_dia_hasta_id,
+      }
+    : null;
+  const horarioLocal = atencionLocal
+    ? [textoDias(atencionLocal, null), textoHorario(atencionLocal, null)].filter(Boolean).join(', de ')
+    : '';
 
   const mandarComprobante = async () => {
     if (!comprobante) return;
@@ -349,11 +363,42 @@ function PedidoDetalle() {
                   </dd>
                 </div>
               )}
+              {esRetiro && (
+                <div>
+                  <dt>Retirar en</dt>
+                  <dd>
+                    {local ? (
+                      <>
+                        {local.calle}
+                        {local.zona && <> · {local.zona}</>}
+                        {local.referencia && <span className="op-dato-extra">{local.referencia}</span>}
+                      </>
+                    ) : esComercio ? (
+                      <>
+                        Cargá la dirección del local en <Link to={`/${c.tipo === 'minorista' ? 'minoristas' : 'mayoristas'}/${c.id}/editar`}>los datos de tu comercio</Link> para que el cliente la vea acá.
+                      </>
+                    ) : (
+                      'El comercio todavía no cargó la dirección. Preguntásela por mensaje.'
+                    )}
+                  </dd>
+                </div>
+              )}
+              {esRetiro && horarioLocal && (
+                <div>
+                  <dt>Horario</dt>
+                  <dd>{horarioLocal}</dd>
+                </div>
+              )}
               <div>
                 <dt>Pago</dt>
                 <dd>{textoFormaPago(pedido.forma_pago)}</dd>
               </div>
             </dl>
+            {local && !esComercio && (
+              <a className="tienda-btn tienda-btn-secundario op-como-llegar" href={linkComoLlegar(local)} target="_blank" rel="noopener noreferrer">
+                <Icon name="location" /> Cómo llegar
+              </a>
+            )}
             {pedido.retiro_vence && !cerrado && (
               <p className="op-nota">
                 <Icon name="clock" /> <strong>Retirar antes de:</strong> {formatearFechaHora(pedido.retiro_vence)}.

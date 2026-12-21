@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../Icon/Icon';
-import { linkWhatsapp, textoUbicacion } from '../../utils/contacto';
+import { direccionLocal, linkComoLlegar, linkWhatsapp, textoUbicacion } from '../../utils/contacto';
 import useNombresZona from '../../hooks/useNombresZona';
 import '../Ubicacion/Ubicacion.css';
 
@@ -33,6 +33,9 @@ function ContactoComercio({ comercio, cargarZonas }) {
   }, [cargarZonas]);
 
   const ubicacion = textoUbicacion({ localidad: comercio.localidad, partido, provincia });
+  // Dirección del local (R-008, S.1): por ahora es pública
+  const local = direccionLocal({ ...comercio, partido, provincia });
+  const comoLlegar = linkComoLlegar(local);
   const whatsapp = linkWhatsapp(
     comercio.whatsapp,
     `Hola ${comercio.razon_social}, te encontré en Buscádetodo y quería hacerte una consulta.`
@@ -40,13 +43,19 @@ function ContactoComercio({ comercio, cargarZonas }) {
   const nombresZonas = zonas.map((z) => z.partido).filter(Boolean);
   const visibles = todas ? nombresZonas : nombresZonas.slice(0, MAX_ZONAS);
 
-  if (!ubicacion && !whatsapp && !comercio.email_contacto && nombresZonas.length === 0) return null;
+  if (!ubicacion && !local && !whatsapp && !comercio.email_contacto && nombresZonas.length === 0) return null;
 
   return (
     <div className="tienda-contacto">
-      {ubicacion && (
+      {(ubicacion || local) && (
         <p>
-          <Icon name="location" /> <span>{ubicacion}{comercio.codigo_postal ? ` (CP ${comercio.codigo_postal})` : ''}</span>
+          <Icon name="location" />{' '}
+          <span>
+            {local ? `${local.calle}, ` : ''}
+            {ubicacion}
+            {comercio.codigo_postal ? ` (CP ${comercio.codigo_postal})` : ''}
+            {local?.referencia && <> · {local.referencia}</>}
+          </span>
         </p>
       )}
       {nombresZonas.length > 0 && (
@@ -65,8 +74,13 @@ function ContactoComercio({ comercio, cargarZonas }) {
           </span>
         </p>
       )}
-      {(whatsapp || comercio.email_contacto) && (
+      {(whatsapp || comercio.email_contacto || comoLlegar) && (
         <div className="contacto-acciones">
+          {comoLlegar && (
+            <a className="tienda-btn tienda-btn-secundario" href={comoLlegar} target="_blank" rel="noopener noreferrer">
+              <Icon name="location" /> Cómo llegar
+            </a>
+          )}
           {whatsapp && (
             <a className="btn-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">
               <Icon name="whatsapp" /> Consultar por WhatsApp
