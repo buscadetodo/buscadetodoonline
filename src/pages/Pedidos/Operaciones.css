@@ -386,3 +386,19 @@
   gap: 0.5rem;
   align-items: flex-start;
 }
+
+/* Dirección del local en un retiro (R-008, S.1) */
+.op-dato-extra {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.op-como-llegar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  text-decoration: none;
+}
