@@ -9,9 +9,12 @@ import httpClient from '../api/httpClient';
  *   PUT /notificaciones/{id}/leida                → { id, leida: 'y' }  (de otro usuario: 404 notificacion_no_existe)
  *   PUT /notificaciones/leidas                    → { marcadas }
  *
- * Tipos de este corte: pedido_nuevo, pedido_estado, pedido_mensaje,
- * flete_aceptado. El texto no trae dirección, mail ni PIN, y quien hace la
- * acción no se notifica a sí mismo. El mail sigue saliendo aparte.
+ * Tipos: pedido_nuevo, pedido_estado, pedido_mensaje, pedido_voy_en_camino,
+ * flete_nuevo, flete_aceptado, flete_estado, flete_mensaje. El texto no trae
+ * dirección, mail ni PIN, y quien hace la acción no se notifica a sí mismo.
+ *
+ * Desde V-001 (29/12) solo los avisos indispensables salen además por mail;
+ * los mensajes de pedidos y fletes avisan solo por acá.
  */
 const dato = (resp) => resp?.data ?? resp;
 

@@ -6,7 +6,7 @@ import Logo, { LogoIcono } from '../../components/Marca/Logo';
 import { esEmailValido, tieneCaracteresHtml, TEXTO_SIN_HTML_AYUDA } from '../../utils/validaciones';
 import { useAuth } from '../../hooks';
 import authService from '../../services/authService';
-import mensajeDeError, { datoRepetido } from '../../api/mensajeDeError';
+import { datoRepetido, mensajeConEspera } from '../../api/mensajeDeError';
 import './AuthMejorado.css';
 import './RegisterMejorado.css';
 
@@ -139,7 +139,7 @@ function RegisterUniversal() {
         setErrors((e) => ({ ...e, [dato.campo]: dato.texto }));
         setRegisterError(dato.texto);
       } else {
-        setRegisterError(mensajeDeError(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
+        setRegisterError(mensajeConEspera(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
       }
     } finally {
       setLoading(false);
