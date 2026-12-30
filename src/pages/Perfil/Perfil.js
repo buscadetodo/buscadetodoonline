@@ -6,7 +6,7 @@ import { usePerfilActivo } from '../../context/PerfilContext';
 import MisPerfiles from '../../components/MisPerfiles/MisPerfiles';
 import LibretaDirecciones from '../../components/Direcciones/Direcciones';
 import Icon from '../../components/Icon/Icon';
-import { errorTextoConHtml, esEmailValido } from '../../utils/validaciones';
+import { errorTextoConHtml } from '../../utils/validaciones';
 import { ROL_ADMIN } from '../../config/roles';
 import { FEATURE_CUENTA_EMAIL, FEATURE_PEDIDOS } from '../../config/features';
 import CambiarContrasena from './CambiarContrasena';
@@ -91,11 +91,6 @@ function Perfil() {
     e.preventDefault();
     setError(null);
     setSuccess(false);
-
-    if (!esEmailValido(formData.email)) {
-      setError('Ingresá un email válido (ej.: nombre@empresa.com)');
-      return;
-    }
 
     const errorHtml = errorTextoConHtml(formData, { nombre: 'El nombre', apellido: 'El apellido' });
     if (errorHtml) {
@@ -227,17 +222,17 @@ function Perfil() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="email">Email *</label>
+              <label htmlFor="email">Email</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 value={formData.email}
-                onChange={handleChange}
-                required
+                readOnly
+                aria-describedby="email-ayuda"
                 className="form-input"
-                placeholder="tu@email.com"
               />
+              <small id="email-ayuda" className="form-help">El email de la cuenta no se puede cambiar.</small>
             </div>
           </div>
 

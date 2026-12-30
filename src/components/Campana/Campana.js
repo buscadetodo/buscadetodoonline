@@ -13,7 +13,10 @@ const ICONO_TIPO = {
   pedido_nuevo: 'receipt',
   pedido_estado: 'package',
   pedido_mensaje: 'mensajes',
+  flete_nuevo: 'van',
   flete_aceptado: 'flete',
+  flete_estado: 'flete',
+  flete_mensaje: 'mensajes',
   pedido_voy_en_camino: 'car',
 };
 

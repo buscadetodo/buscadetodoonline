@@ -24,7 +24,7 @@ import diasService from '../../services/diasService';
 import horariosService from '../../services/horariosService';
 import { PERFIL } from '../../config/roles';
 import './RegisterMejorado.css';
-import mensajeDeError from '../../api/mensajeDeError';
+import mensajeDeError, { mensajeConEspera } from '../../api/mensajeDeError';
 
 function RegisterMejorado() {
   const { tipo } = useParams();
@@ -274,7 +274,7 @@ function RegisterMejorado() {
 
     } catch (error) {
       console.error('Error en registro:', error);
-      toast.error(mensajeDeError(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
+      toast.error(mensajeConEspera(error, 'No pudimos crear la cuenta. Probá de nuevo en unos minutos.'));
     } finally {
       setLoading(false);
     }

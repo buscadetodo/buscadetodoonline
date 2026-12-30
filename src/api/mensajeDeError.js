@@ -128,4 +128,16 @@ const mensajeDeError = (err, fallback = 'Ocurrió un error inesperado') => {
   return texto || fallback;
 };
 
+/**
+ * Igual que mensajeDeError, pero si la API frenó por límite (429) y dice
+ * cuánto falta, lo muestra. Lo usa el registro (V-001: tope de altas por IP).
+ * Sin una cabecera Retry-After legible no se inventa un tiempo.
+ */
+export const mensajeConEspera = (err, fallback) => {
+  const hayEspera = Number(err?.response?.headers?.['retry-after']) > 0;
+  const espera = hayEspera ? segundosDeEspera(err) : null;
+  if (espera) return `Demasiados intentos. Probá de nuevo en ${textoEspera(espera)}.`;
+  return mensajeDeError(err, fallback);
+};
+
 export default mensajeDeError;
